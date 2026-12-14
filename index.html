@@ -238,6 +238,33 @@
     white-space:nowrap;
   }
 
+  /* ============ NAVIDAD ============ */
+  .hero.is-xmas .hero-scrim{ background:linear-gradient(180deg, rgba(8,13,16,.32) 0%, rgba(8,13,16,.44) 100%); }
+  .hero.is-xmas .hero-logo-big{ filter:drop-shadow(0 4px 16px rgba(0,0,0,.65)); }
+  .xm{ background:#8E1D25; padding:30px 0 26px; text-align:center; color:#FBF6EA; }
+  .xm-kicker{ font-size:.74rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#E2C078; }
+  .xm h2{ font-size:clamp(2.2rem,8vw,3.3rem); line-height:1.02; margin:4px 0 6px; }
+  .xm-sub{ margin:0 16px 18px; font-size:.9rem; font-weight:600; opacity:.9; }
+  .xm-track{ display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 20px 14px; scroll-padding:0 20px; scrollbar-width:none; }
+  .xm-track::-webkit-scrollbar{ display:none; }
+  .xm-track > :first-child{ margin-left:auto; }
+  .xm-track > :last-child{ margin-right:auto; }
+  .xm-card{ flex:0 0 min(78vw, 290px); scroll-snap-align:start; background:var(--surface); color:var(--ink); border:2px solid #E2C078; border-radius:16px; overflow:hidden; text-align:left; display:flex; flex-direction:column; }
+  .xm-photo{ display:block; width:100%; aspect-ratio:1/1; border:none; padding:0; background:#1F3B30; cursor:pointer; overflow:hidden; }
+  .xm-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .xm-noimg{ display:flex; width:100%; height:100%; align-items:center; justify-content:center; background:#1F3B30; }
+  .xm-noimg img{ width:62% !important; height:auto !important; object-fit:contain !important; transform:none !important; }
+  .xm-card h3{ font-size:1.18rem; padding:12px 14px 4px; }
+  .xm-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 14px; border-top:1px solid var(--line); min-height:62px; }
+  .xm-name{ border:none; background:none; padding:0; text-align:left; cursor:pointer; color:var(--ink); font-weight:700; font-size:.88rem; line-height:1.2; }
+  .xm-name small{ display:block; font-size:1.02rem; font-weight:900; color:var(--blue); margin-top:2px; }
+  .xm-row .card-control{ flex:0 0 auto; }
+  .xm-row .buy{ background:#1F3B30; }
+  .xm-hint{ font-size:.76rem; opacity:.8; margin:2px 16px 0; }
+  .catnav a.is-xmas{ background:#8E1D25; color:#fff; }
+  .cat-sub{ margin:-14px 0 20px; font-weight:700; font-size:.9rem; color:#8E1D25; }
+  #item-modal-unit:empty{ display:none; }
+
   /* ============ STICKY NAV ============ */
   .catnav-wrap{
     position:sticky; top:80px; z-index:10;
@@ -689,6 +716,13 @@
     font-size:.74rem; padding:7px 11px; border-radius:8px; cursor:pointer;
   }
   .admin-note{ font-size:.72rem; color:var(--ink-soft); margin:0 0 10px; }
+  /* celular: que el botón Agregar entre en la tarjeta */
+  @media (max-width:430px){
+    .card .card-foot{ gap:6px; flex-wrap:wrap; }
+    .card .card-body{ padding-left:10px; padding-right:10px; }
+    .card .card-foot .buy{ padding-left:11px; padding-right:11px; }
+    .card .card-foot .buy svg{ display:none; }
+  }
 </style>
 
 <header class="topbar">
@@ -723,6 +757,14 @@
     </div>
   </div>
 </div>
+
+<section class="xm" id="xm" style="display:none" aria-label="Especiales de Navidad">
+  <div class="xm-kicker">Especiales de fiestas</div>
+  <h2>Navidad en Franca</h2>
+  <p class="xm-sub">Solo por encargue · para el 24/12 · pedidos hasta el 20/12</p>
+  <div class="xm-track" id="xm-track"></div>
+  <p class="xm-hint">Deslizá para ver más · tocá un nombre para ver los ingredientes</p>
+</section>
 
 <div class="feature" style="display:none">
   <article class="feature-card">
@@ -847,6 +889,18 @@
 
 
 
+  /* especiales de Navidad: se muestran mientras exista la categoría "navidad" y hasta XMAS_END */
+  var XMAS_END = Date.parse('2026-12-21T00:00:00-03:00');
+  var XMAS = null;
+  var XMAS_HERO = ["images/navidad-hero-1.jpg", "images/navidad-hero-2.jpg", "images/navidad-hero-3.jpg"];
+  var XMAS_GROUPS = [
+    {title:'Torre de panqueques', re:/^torre de panqueques\s*/i},
+    {title:'Vitel toné', re:/^vitel ton[eé]\s*/i},
+    {title:'Pollo arrollado', re:/^pollo arrollado\s*/i},
+    {title:'Carnes braseadas', re:/\s*brasead[oa]/i}
+  ];
+  var XMAS_TILE = '<span class="xm-noimg"><img src="images/logo.png" alt="Franca"></span>';
+
   function waLink(text){
     return "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(text);
   }
@@ -961,10 +1015,11 @@
       supaFetch("products?select=*&active=eq.true&order=sort.asc")
     ]).then(function(res){
       var cats = res[0], prods = res[1];
-      CATEGORIES = []; PROD = {};
+      CATEGORIES = []; PROD = {}; XMAS = null;
       EXTRAS = {title:"Salsas & Extras", note:"", salsas:[], otros:[]};
       var promoEnds = 0;
       cats.forEach(function(c){
+        if (c.id === 'navidad' && Date.now() >= XMAS_END) return;
         var promo = (c.promo_pct > 0 && c.promo_until && new Date(c.promo_until).getTime() > Date.now()) ? {pct: c.promo_pct, until: c.promo_until} : null;
         if (promo) promoEnds = promoEnds ? Math.min(promoEnds, new Date(promo.until).getTime()) : new Date(promo.until).getTime();
         var items = prods.filter(function(p){ return p.category_id === c.id && !(p.stock != null && p.stock <= 0); }).map(function(p){
@@ -980,6 +1035,8 @@
         if (c.kind === "extra"){
           EXTRAS.title = c.title; EXTRAS.note = c.note || ""; EXTRAS.promo = promo;
           items.forEach(function(i){ (i.shape === "cheese" ? EXTRAS.otros : EXTRAS.salsas).push(i); });
+        } else if (c.id === 'navidad'){
+          if (items.length) XMAS = {id:c.id, title:c.title, note:"", shape:c.shape || "dome", items:items, promo:promo};
         } else if (items.length){
           CATEGORIES.push({id:c.id, title:c.title, note:c.note || "", shape:c.shape || "dome", items:items, promo:promo});
         }
@@ -1182,6 +1239,7 @@
     var tail = pct > 0
       ? "\n\nSubtotal: $" + sub.toLocaleString('es-AR') + "\nDescuento mayorista (" + pct + "%): -$" + (sub - tot).toLocaleString('es-AR') + "\nTotal: $" + tot.toLocaleString('es-AR')
       : "\n\nTotal: $" + tot.toLocaleString('es-AR');
+    if (cart.some(function(c){ return c.catId === 'navidad'; })) tail += "\n\nEspeciales de Navidad: para el 24/12.";
     return "Hola soy " + who + " y quiero hacer este pedido:\n" + lines.join("\n") + tail;
   }
   function fixCartFromProblems(problems){
@@ -1370,10 +1428,10 @@
     heroBgEl.appendChild(img);
   });
   if (HERO_PHOTOS.length > 1){
-    var heroSlides = document.querySelectorAll('#hero-bg img');
     var heroIdx = 0;
     setInterval(function(){
-      heroSlides[heroIdx].classList.remove('is-active');
+      var heroSlides = heroBgEl.querySelectorAll('img');
+      heroSlides.forEach(function(el){ el.classList.remove('is-active'); });
       heroIdx = (heroIdx + 1) % heroSlides.length;
       heroSlides[heroIdx].classList.add('is-active');
     }, 5000);
@@ -1432,12 +1490,12 @@
   dropdown.innerHTML = '';
   ITEM_REGISTRY = FIXED_REGISTRY.slice();
 
-  CATEGORIES.forEach(function(cat){
+  function renderCategory(cat){
     var a = document.createElement('a');
     a.href = '#'+cat.id;
     a.textContent = cat.title;
-    nav.appendChild(a);
-
+    if (cat.id === 'navidad'){ a.className = 'is-xmas'; nav.insertBefore(a, nav.firstChild); }
+    else nav.appendChild(a);
 
     var section = document.createElement('section');
     section.className = 'category';
@@ -1445,8 +1503,14 @@
 
     var head = document.createElement('div');
     head.className = 'cat-head';
-    head.innerHTML = '<span class="cat-title">'+cat.title+'</span><span class="unit-pill">'+cat.note+'</span>' + promoPill(cat.promo);
+    head.innerHTML = '<span class="cat-title">'+cat.title+'</span>' + (cat.note ? '<span class="unit-pill">'+cat.note+'</span>' : '') + promoPill(cat.promo);
     section.appendChild(head);
+    if (cat.id === 'navidad'){
+      var sub = document.createElement('p');
+      sub.className = 'cat-sub';
+      sub.textContent = 'Solo por encargue · para el 24/12 · pedidos hasta el 20/12';
+      section.appendChild(sub);
+    }
 
     var grid = document.createElement('div');
     grid.className = 'grid';
@@ -1456,10 +1520,10 @@
       card.className = 'card' + (item.outOfStock ? ' is-out' : '');
       var badgeHtml = item.badge ? '<span class="badge '+item.badge+'">'+item.badge+'</span>' : '';
       var stockBadgeHtml = item.outOfStock ? '<span class="badge out-of-stock">Sin stock</span>' : '';
-      var unitBadgeHtml = '<span class="unit-badge">'+cat.note+'</span>';
+      var unitBadgeHtml = cat.note ? '<span class="unit-badge">'+cat.note+'</span>' : '';
       var photoHtml = item.photo
         ? '<img src="'+item.photo+'" alt="'+escAttr(altText(cat, item))+'" loading="lazy" style="'+photoCss(item.photoPos, item.photoZoom)+'">'
-        : SHAPES[cat.shape](item.color);
+        : (cat.id === 'navidad' ? XMAS_TILE : SHAPES[cat.shape](item.color));
       var lowHtml = (!item.outOfStock && item.stock != null && item.stock <= (item.lowAt == null ? 2 : item.lowAt))
         ? '<span class="badge low-stock">' + (item.stock === 1 ? '¡Última!' : '¡Últimas ' + item.stock + '!') + '</span>' : '';
       var promoHtml = (item.promo && item.basePrice !== item.price) ? '<span class="badge promo">-' + item.promo.pct + '%</span>' : '';
@@ -1490,7 +1554,8 @@
 
     section.appendChild(grid);
     root.appendChild(section);
-  });
+  }
+  CATEGORIES.forEach(renderCategory);
 
   /* extras section */
   var exA = document.createElement('a');
@@ -1534,6 +1599,9 @@
   exSection.appendChild(exBox);
   root.appendChild(exSection);
 
+  if (XMAS) renderCategory(XMAS);
+  renderXmas();
+
   /* tips nav link */
   var tipsA = document.createElement('a');
   tipsA.href = 'tips.html';
@@ -1546,6 +1614,59 @@
     a.addEventListener('click', closeDropdown);
     dropdown.appendChild(a);
   });
+  function renderXmas(){
+    var box = document.getElementById('xm'), track = document.getElementById('xm-track');
+    track.innerHTML = '';
+    box.style.display = XMAS ? '' : 'none';
+    if (!XMAS) return;
+    var groups = XMAS_GROUPS.map(function(g){ return {title:g.title, re:g.re, items:[]}; });
+    XMAS.items.forEach(function(item){
+      var g = groups.filter(function(x){ return x.re.test(item.name); })[0];
+      if (!g){ g = {title:item.name, re:null, items:[]}; groups.push(g); }
+      g.items.push(item);
+    });
+    function label(g, item){
+      var t = g.re ? item.name.replace(g.re, '') : '';
+      t = t.replace(/[()]/g, '').trim();
+      return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Entero';
+    }
+    function photoOf(item){
+      return item.photo ? '<img src="'+item.photo+'" alt="'+escAttr(altText(XMAS, item))+'" style="'+photoCss(item.photoPos, item.photoZoom)+'">' : XMAS_TILE;
+    }
+    function open(item){
+      openItemModal(XMAS.id, XMAS.title, item.name, item.price, '', item.desc, photoOf(item), '', !!item.outOfStock);
+    }
+    groups.filter(function(g){ return g.items.length; }).forEach(function(g){
+      var card = document.createElement('article');
+      card.className = 'xm-card';
+      var cover = g.items.filter(function(i){ return i.photo; })[0] || g.items[0];
+      card.innerHTML = '<button type="button" class="xm-photo" aria-label="Ver '+escAttr(g.title)+'">'+photoOf(cover)+'</button><h3>'+g.title+'</h3>';
+      card.querySelector('.xm-photo').addEventListener('click', function(){ open(cover); });
+      g.items.forEach(function(item){
+        var row = document.createElement('div');
+        row.className = 'xm-row';
+        row.innerHTML = '<button type="button" class="xm-name">'+label(g, item)+'<small class="tabular">$'+item.price.toLocaleString('es-AR')+'</small></button><div class="card-control"></div>';
+        row.querySelector('.xm-name').addEventListener('click', function(){ open(item); });
+        ITEM_REGISTRY.push({el: row.querySelector('.card-control'), catId: XMAS.id, catTitle: XMAS.title, itemName: item.name, price: item.price});
+        card.appendChild(row);
+      });
+      track.appendChild(card);
+    });
+    swapHero();
+  }
+  var heroSwapped = false;
+  function swapHero(){
+    if (heroSwapped) return;
+    heroSwapped = true;
+    heroBgEl.innerHTML = '';
+    XMAS_HERO.forEach(function(src, n){
+      var img = document.createElement('img');
+      img.src = src; img.alt = 'Especiales de Navidad de Franca Pastas';
+      if (n === 0) img.className = 'is-active';
+      heroBgEl.appendChild(img);
+    });
+    heroBgEl.parentNode.classList.add('is-xmas');
+  }
   function arDayOfMonth(){ return new Date(Date.now() - 3 * 3600 * 1000).getUTCDate(); }
   function trimLeadingCat(catTitle, itemName){
     var re = new RegExp('^' + catTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+', 'i');
@@ -1559,7 +1680,7 @@
     isDay29 = false;
     CATEGORIES.forEach(function(c){ c.items.forEach(function(i){ if (i.featured && !featureItem){ featureItem = i; featureCat = c; } }); });
   }
-  if (featureItem){
+  if (featureItem && !XMAS){
     document.getElementById('feature-eyebrow').textContent = isDay29 ? '¡Hoy es 29, día del ñoqui!' : 'Sugerencia de la semana';
     var ft = document.getElementById('feature-title');
     ft.textContent = featureCat.title;
