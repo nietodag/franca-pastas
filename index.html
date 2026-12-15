@@ -254,13 +254,23 @@
   .xm-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
   .xm-noimg{ display:flex; width:100%; height:100%; align-items:center; justify-content:center; background:#1F3B30; }
   .xm-noimg img{ width:62% !important; height:auto !important; object-fit:contain !important; transform:none !important; }
+  .xm-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:0 16px; }
+  .xm-grid .xm-card{ flex:none; margin-bottom:16px; }
+  .xm-row{ margin-top:auto; }
+  /* todas las tarjetas parejas: foto, título, opciones y precio quedan a la misma altura */
+  @supports (grid-template-rows: subgrid){
+    .xm-track{ display:grid; grid-auto-flow:column; grid-auto-columns:min(78vw, 290px); grid-template-rows:auto auto auto auto; gap:0 14px; }
+    .xm-grid{ grid-auto-rows:auto; }
+    .xm-card, .xm-grid .xm-card{ display:grid; grid-row:span 4; grid-template-rows:subgrid; gap:0; }
+    .xm-row{ margin-top:0; }
+  }
   .xm-card h3{ font-size:1.18rem; padding:12px 14px 4px; }
   .xm-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 14px; border-top:1px solid var(--line); min-height:62px; }
   .xm-name{ border:none; background:none; padding:0; text-align:left; cursor:pointer; color:var(--ink); font-weight:700; font-size:.88rem; line-height:1.2; }
   .xm-name small{ display:block; font-size:1.02rem; font-weight:900; color:var(--blue); margin-top:2px; }
   .xm-row .card-control{ flex:0 0 auto; }
-  .xm-opts{ display:flex; flex-wrap:wrap; gap:6px; padding:4px 14px 10px; }
-  .xm-pill{ border:1.5px solid #1F3B30; background:#fff; color:#1F3B30; border-radius:999px; padding:6px 12px; font:inherit; font-weight:700; font-size:.82rem; cursor:pointer; }
+  .xm-opts{ display:flex; flex-wrap:nowrap; gap:4px; padding:4px 12px 8px; min-height:42px; box-sizing:border-box; align-items:flex-start; }
+  .xm-pill{ flex:0 1 auto; min-width:0; white-space:nowrap; border:1.5px solid #1F3B30; background:#fff; color:#1F3B30; border-radius:999px; padding:5px 8px; font:inherit; font-weight:700; font-size:.72rem; cursor:pointer; }
   .xm-pill.on{ background:#1F3B30; color:#fff; }
   .xm-toggle{ border-style:dashed; }
   .xm-toggle.on{ border-style:solid; }
@@ -927,7 +937,7 @@
     document.querySelectorAll('#menu-root .category').forEach(function(section){
       if (section.id === 'salsas'){ return; }
       var sectionHasMatch = false;
-      section.querySelectorAll('.card').forEach(function(card){
+      section.querySelectorAll('.card, .xm-card').forEach(function(card){
         var matches = !q || (card.dataset.search || '').indexOf(q) !== -1;
         card.style.display = matches ? '' : 'none';
         if (matches) sectionHasMatch = true;
@@ -1514,8 +1524,14 @@
     if (cat.id === 'navidad'){
       var sub = document.createElement('p');
       sub.className = 'cat-sub';
-      sub.textContent = 'Solo por encargue · para el 24/12 · pedidos hasta el 20/12';
+      sub.textContent = XMAS_SUB();
       section.appendChild(sub);
+      var xg = document.createElement('div');
+      xg.className = 'xm-grid';
+      buildXmasCards(xg);
+      section.appendChild(xg);
+      root.appendChild(section);
+      return;
     }
 
     var grid = document.createElement('div');
@@ -1625,7 +1641,12 @@
     track.innerHTML = '';
     box.style.display = XMAS ? '' : 'none';
     if (!XMAS) return;
-    document.getElementById('xm-sub').textContent = XMAS.sub || XMAS_SUB_DEFAULT;
+    document.getElementById('xm-sub').textContent = XMAS_SUB();
+    buildXmasCards(track);
+    swapHero();
+  }
+  function XMAS_SUB(){ return (XMAS && XMAS.sub) || XMAS_SUB_DEFAULT; }
+  function buildXmasCards(track){
     var groups = XMAS_GROUPS.map(function(g){ return {title:g.title, re:g.re, items:[]}; });
     XMAS.items.forEach(function(item){
       var g = groups.filter(function(x){ return x.re && x.re.test(item.name); })[0];
@@ -1646,6 +1667,7 @@
     groups.filter(function(g){ return g.items.length; }).forEach(function(g){
       var card = document.createElement('article');
       card.className = 'xm-card';
+      card.dataset.search = normalizeSearch(g.title + ' ' + g.items.map(function(i){ return i.name + ' ' + i.desc; }).join(' '));
       var cover = g.items.filter(function(i){ return i.photo; })[0] || g.items[0];
       card.innerHTML = '<button type="button" class="xm-photo" aria-label="Ver '+escAttr(g.title)+'">'+photoOf(cover)+'</button><h3>'+g.title+'</h3>';
       card.querySelector('.xm-photo').addEventListener('click', function(){ open(cover); });
@@ -1684,7 +1706,6 @@
           t.addEventListener('click', function(){ sel.cooked = !sel.cooked; paint(); });
           opts.appendChild(t);
         }
-        opts.style.display = opts.children.length ? '' : 'none';
         renderControl(entry);
       }
       nameBtn.addEventListener('click', function(){ open(cur()); });
@@ -1693,7 +1714,6 @@
       paint();
       track.appendChild(card);
     });
-    swapHero();
   }
   var heroSwapped = false;
   function swapHero(){

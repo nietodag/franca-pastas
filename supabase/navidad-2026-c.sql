@@ -1,5 +1,9 @@
 -- Navidad: foto de las carnes braseadas, tarta antes de las carnes y pollo cocinado = precio del pollo + 10.000.
 -- No toca nombres ni precios que ya cambiaste desde el admin (salvo los de "cocinado").
+-- El nombre correcto es "Bondiola braseada".
+update products set name = 'Bondiola braseada'
+where category_id = 'navidad' and (name ilike 'bondiola%' or name ilike 'gondola%');
+
 update products set photo_url = 'images/navidad-carne-braseada.jpg'
 where category_id = 'navidad' and (name ilike 'bondiola%' or name ilike 'osobuco%');
 
