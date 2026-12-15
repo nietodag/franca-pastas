@@ -254,6 +254,9 @@
   .xm-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
   .xm-noimg{ display:flex; width:100%; height:100%; align-items:center; justify-content:center; background:#1F3B30; }
   .xm-noimg img{ width:62% !important; height:auto !important; object-fit:contain !important; transform:none !important; }
+  .xm-all{ display:inline-block; margin-top:6px; color:#E2C078; font-weight:700; font-size:.95rem; text-decoration:underline; text-underline-offset:3px; }
+  /* página /navidad: solo los especiales */
+  body[data-only="navidad"] .feature, body[data-only="navidad"] .catnav-wrap, body[data-only="navidad"] #search-empty, body[data-only="navidad"] #menu-root{ display:none !important; }
   .xm-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:0 16px; }
   .xm-grid .xm-card{ flex:none; margin-bottom:16px; }
   .xm-row{ margin-top:auto; }
@@ -774,11 +777,12 @@
 </div>
 
 <section class="xm" id="xm" style="display:none" aria-label="Especiales de Navidad">
-  <div class="xm-kicker">Especiales de fiestas</div>
-  <h2>Navidad en Franca</h2>
+  <div class="xm-kicker">Especiales de Navidad y Año Nuevo</div>
+  <h2 id="xm-title">Navidad en Franca</h2>
   <p class="xm-sub" id="xm-sub">Solo por encargue · para el 24/12 · pedidos hasta el 20/12</p>
   <div class="xm-track" id="xm-track"></div>
-  <p class="xm-hint">Deslizá para ver más · tocá un nombre para ver los ingredientes</p>
+  <p class="xm-hint" id="xm-hint">Deslizá para ver más · tocá un nombre para ver los ingredientes</p>
+  <a class="xm-all" id="xm-all" href="/" style="display:none">Ver toda la carta de pastas →</a>
 </section>
 
 <div class="feature" style="display:none">
@@ -907,6 +911,7 @@
   /* especiales de Navidad: se muestran mientras exista la categoría "navidad" y hasta XMAS_END */
   var XMAS_END = Date.parse('2026-12-21T00:00:00-03:00');
   var XMAS = null;
+  var ONLY_XMAS = document.body.getAttribute('data-only') === 'navidad';
   var XMAS_SUB_DEFAULT = 'Solo por encargue · para el 24/12 · pedidos hasta el 20/12';
   var XMAS_HERO = ["images/navidad-hero-1.jpg", "images/navidad-hero-2.jpg", "images/navidad-hero-3.jpg"];
   var XMAS_GROUPS = [
@@ -1435,6 +1440,10 @@
   /* slide 0 is already in the markup (renders as soon as it streams in,
      instead of waiting for the whole page to finish loading); only append
      the rest here. */
+  if (ONLY_XMAS){
+    var heroCta = document.querySelector('.hero-ctas .btn-primary');
+    if (heroCta){ heroCta.href = '#xm'; heroCta.textContent = 'Ver los especiales'; }
+  }
   var heroBgEl = document.getElementById('hero-bg');
   HERO_PHOTOS.slice(1).forEach(function(p){
     var img = document.createElement('img');
@@ -1630,7 +1639,7 @@
   tipsA.textContent = 'Tips para cocinar';
   nav.appendChild(tipsA);
 
-  [['Pastas', '#menu'], ['Tips', 'tips.html']].forEach(function(l){
+  [ONLY_XMAS ? ['Toda la carta', '/'] : ['Pastas', '#menu'], ['Tips', 'tips.html']].forEach(function(l){
     var a = document.createElement('a');
     a.href = l[1]; a.textContent = l[0];
     a.addEventListener('click', closeDropdown);
@@ -1639,6 +1648,17 @@
   function renderXmas(){
     var box = document.getElementById('xm'), track = document.getElementById('xm-track');
     track.innerHTML = '';
+    document.getElementById('xm-all').style.display = ONLY_XMAS ? '' : 'none';
+    if (ONLY_XMAS && !XMAS){
+      /* la página de fiestas sigue existiendo, pero sin platos: avisamos y mandamos al menú */
+      box.style.display = '';
+      document.getElementById('xm-title').textContent = 'Los especiales ya cerraron';
+      document.getElementById('xm-sub').textContent = 'Gracias por acompañarnos estas fiestas. Mirá nuestras pastas de siempre.';
+      document.getElementById('xm-hint').style.display = 'none';
+      var hc = document.querySelector('.hero-ctas .btn-primary');
+      if (hc){ hc.href = '/'; hc.textContent = 'Ver la carta'; }
+      return;
+    }
     box.style.display = XMAS ? '' : 'none';
     if (!XMAS) return;
     document.getElementById('xm-sub').textContent = XMAS_SUB();
