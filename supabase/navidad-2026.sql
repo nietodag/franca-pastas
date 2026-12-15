@@ -17,9 +17,7 @@ from (values
   ('Torre de panqueques veggie', 'Palta, zanahoria, champignones, choclo, tomate, huevo, rúcula, lechuga, morrones, aceituna y queso danbo. Decoración opcional: flores comestibles o rosa de tomate.', 48500, null, 4),
   ('Bondiola de cerdo braseada', '1,5 kg. Rinde para 6 personas.', 60000, null, 5),
   ('Osobuco braseado', '1,5 kg. Rinde para 6 personas.', 60000, null, 6),
-  ('Tarta de pollo', 'Tarta de pollo, huevo y mayonesa sobre masa de hojaldre.', 0, 'images/navidad-tarta.jpg', 7)
+  ('Tarta de pollo', 'Tarta de pollo, huevo y mayonesa sobre masa de hojaldre.', 20000, 'images/navidad-tarta.jpg', 7)
 ) as v(name, description, price, photo_url, sort)
 where not exists (select 1 from products p where p.category_id = 'navidad' and p.name = v.name);
 
--- La tarta queda OCULTA hasta que le pongas el precio: en el admin (Catálogo > Navidad) cargá el precio y tildá "Visible".
-update products set active = false where category_id = 'navidad' and name = 'Tarta de pollo' and price = 0;
