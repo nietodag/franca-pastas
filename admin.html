@@ -486,7 +486,8 @@
       var isExtra = c.kind === "extra";
       html += '<div class="chead" id="cat-' + esc(c.id) + '" data-cid="' + esc(c.id) + '">' +
         '<input type="text" class="ctitle" data-c="title" value="' + esc(c.title) + '" aria-label="Nombre de la categoría">' +
-        '<input type="text" class="cnote" data-c="note" value="' + esc(c.note) + '" placeholder="Unidad (docena…)" aria-label="Unidad">' +
+        '<input type="text" class="cnote" data-c="note" value="' + esc(c.note) + '" placeholder="' + (c.id === "navidad" ? "Texto bajo el título de Navidad (ej: Solo por encargue · para el 24/12 · pedidos hasta el 20/12)" : "Unidad (docena…)") + '" aria-label="' + (c.id === "navidad" ? "Texto bajo el título" : "Unidad") + '"' + (c.id === "navidad" ? ' style="min-width:260px"' : "") + '>' +
+        (c.id === "navidad" && "hide_after" in c ? '<label style="font-size:.8rem;font-weight:700;display:flex;align-items:center;gap:6px">Se muestra hasta <input type="datetime-local" data-c="hide_after" value="' + esc(c.hide_after ? new Date(Date.parse(c.hide_after) - 3 * 3600000).toISOString().slice(0, 16) : "") + '"></label>' : "") +
         (isExtra ? "" : '<select data-c="shape" aria-label="Dibujo">' + SHAPE_OPTS.map(function(o){ return '<option value="' + o[0] + '"' + ((c.shape || "dome") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>') +
         '<div class="cact"><span class="cnt">' + list.length + ' platos</span>' +
         (isExtra ? "" : '<button class="btn small ghost" data-cup="' + esc(c.id) + '" title="Subir">↑</button><button class="btn small ghost" data-cdown="' + esc(c.id) + '" title="Bajar">↓</button><button class="btn small ghost" data-cdel="' + esc(c.id) + '">Eliminar</button>') +
@@ -589,7 +590,7 @@
     ]).then(function(){
     var catCalls = heads.map(function(h){
       var body = {};
-      h.querySelectorAll("[data-c]").forEach(function(i){ body[i.dataset.c] = i.value.trim() || null; });
+      h.querySelectorAll("[data-c]").forEach(function(i){ var v = i.value.trim(); body[i.dataset.c] = (i.dataset.c === "hide_after" && v) ? v + ":00-03:00" : (v || null); });
       return rest("categories?id=eq." + encodeURIComponent(h.dataset.cid), {method:"PATCH", headers:{Prefer:"return=minimal"}, body: JSON.stringify(body)})
         .then(function(){ return null; }, function(e){ return "Categoría " + (body.title || "") + ": " + e.message; });
     });

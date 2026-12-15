@@ -761,7 +761,7 @@
 <section class="xm" id="xm" style="display:none" aria-label="Especiales de Navidad">
   <div class="xm-kicker">Especiales de fiestas</div>
   <h2>Navidad en Franca</h2>
-  <p class="xm-sub">Solo por encargue · para el 24/12 · pedidos hasta el 20/12</p>
+  <p class="xm-sub" id="xm-sub">Solo por encargue · para el 24/12 · pedidos hasta el 20/12</p>
   <div class="xm-track" id="xm-track"></div>
   <p class="xm-hint">Deslizá para ver más · tocá un nombre para ver los ingredientes</p>
 </section>
@@ -892,6 +892,7 @@
   /* especiales de Navidad: se muestran mientras exista la categoría "navidad" y hasta XMAS_END */
   var XMAS_END = Date.parse('2026-12-21T00:00:00-03:00');
   var XMAS = null;
+  var XMAS_SUB_DEFAULT = 'Solo por encargue · para el 24/12 · pedidos hasta el 20/12';
   var XMAS_HERO = ["images/navidad-hero-1.jpg", "images/navidad-hero-2.jpg", "images/navidad-hero-3.jpg"];
   var XMAS_GROUPS = [
     {title:'Torre de panqueques', re:/^torre de panqueques\s*/i},
@@ -1019,7 +1020,7 @@
       EXTRAS = {title:"Salsas & Extras", note:"", salsas:[], otros:[]};
       var promoEnds = 0;
       cats.forEach(function(c){
-        if (c.id === 'navidad' && Date.now() >= XMAS_END) return;
+        if (c.id === 'navidad' && Date.now() >= (c.hide_after ? Date.parse(c.hide_after) : XMAS_END)) return;
         var promo = (c.promo_pct > 0 && c.promo_until && new Date(c.promo_until).getTime() > Date.now()) ? {pct: c.promo_pct, until: c.promo_until} : null;
         if (promo) promoEnds = promoEnds ? Math.min(promoEnds, new Date(promo.until).getTime()) : new Date(promo.until).getTime();
         var items = prods.filter(function(p){ return p.category_id === c.id && !(p.stock != null && p.stock <= 0); }).map(function(p){
@@ -1036,7 +1037,7 @@
           EXTRAS.title = c.title; EXTRAS.note = c.note || ""; EXTRAS.promo = promo;
           items.forEach(function(i){ (i.shape === "cheese" ? EXTRAS.otros : EXTRAS.salsas).push(i); });
         } else if (c.id === 'navidad'){
-          if (items.length) XMAS = {id:c.id, title:c.title, note:"", shape:c.shape || "dome", items:items, promo:promo};
+          if (items.length) XMAS = {id:c.id, title:c.title, note:"", sub:(c.note || "").trim(), shape:c.shape || "dome", items:items, promo:promo};
         } else if (items.length){
           CATEGORIES.push({id:c.id, title:c.title, note:c.note || "", shape:c.shape || "dome", items:items, promo:promo});
         }
@@ -1239,7 +1240,7 @@
     var tail = pct > 0
       ? "\n\nSubtotal: $" + sub.toLocaleString('es-AR') + "\nDescuento mayorista (" + pct + "%): -$" + (sub - tot).toLocaleString('es-AR') + "\nTotal: $" + tot.toLocaleString('es-AR')
       : "\n\nTotal: $" + tot.toLocaleString('es-AR');
-    if (cart.some(function(c){ return c.catId === 'navidad'; })) tail += "\n\nEspeciales de Navidad: para el 24/12.";
+    if (cart.some(function(c){ return c.catId === 'navidad'; })) tail += "\n\nIncluye especiales de Navidad (por encargue).";
     return "Hola soy " + who + " y quiero hacer este pedido:\n" + lines.join("\n") + tail;
   }
   function fixCartFromProblems(problems){
@@ -1619,6 +1620,7 @@
     track.innerHTML = '';
     box.style.display = XMAS ? '' : 'none';
     if (!XMAS) return;
+    document.getElementById('xm-sub').textContent = XMAS.sub || XMAS_SUB_DEFAULT;
     var groups = XMAS_GROUPS.map(function(g){ return {title:g.title, re:g.re, items:[]}; });
     XMAS.items.forEach(function(item){
       var g = groups.filter(function(x){ return x.re.test(item.name); })[0];

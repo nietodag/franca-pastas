@@ -1,7 +1,10 @@
 -- Especiales de Navidad 2026. Se puede correr más de una vez sin duplicar.
 -- Precios redondeados sobre el menú de diciembre 2025 (referencia: alimentos +27,2% INDEC Pampeana).
-insert into categories (id, title, note, sort, shape, kind)
-values ('navidad', 'Navidad', '', 99, 'dome', 'menu')
+-- Fecha hasta la que se muestra la sección (editable desde el admin).
+alter table categories add column if not exists hide_after timestamptz;
+
+insert into categories (id, title, note, sort, shape, kind, hide_after)
+values ('navidad', 'Navidad', 'Solo por encargue · para el 24/12 · pedidos hasta el 20/12', 99, 'dome', 'menu', '2026-12-21 00:00:00-03')
 on conflict (id) do nothing;
 
 insert into products (category_id, name, description, price, photo_url, sort)
@@ -13,6 +16,10 @@ from (values
   ('Torre de panqueques clásica', 'Lomito ahumado, jamón serrano, mortadela con pistachos, queso danbo, queso gorgonzola, huevo, queso con hierbas, hojas verdes, tomate y zanahoria. Decoración opcional: flores comestibles o rosa de tomate.', 60000, 'images/navidad-torre-panqueques.jpg', 3),
   ('Torre de panqueques veggie', 'Palta, zanahoria, champignones, choclo, tomate, huevo, rúcula, lechuga, morrones, aceituna y queso danbo. Decoración opcional: flores comestibles o rosa de tomate.', 48500, null, 4),
   ('Bondiola de cerdo braseada', '1,5 kg. Rinde para 6 personas.', 60000, null, 5),
-  ('Osobuco braseado', '1,5 kg. Rinde para 6 personas.', 60000, null, 6)
+  ('Osobuco braseado', '1,5 kg. Rinde para 6 personas.', 60000, null, 6),
+  ('Tarta de pollo', 'Tarta de pollo, huevo y mayonesa sobre masa de hojaldre.', 0, 'images/navidad-tarta.jpg', 7)
 ) as v(name, description, price, photo_url, sort)
 where not exists (select 1 from products p where p.category_id = 'navidad' and p.name = v.name);
+
+-- La tarta queda OCULTA hasta que le pongas el precio: en el admin (Catálogo > Navidad) cargá el precio y tildá "Visible".
+update products set active = false where category_id = 'navidad' and name = 'Tarta de pollo' and price = 0;
