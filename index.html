@@ -259,6 +259,11 @@
   .xm-name{ border:none; background:none; padding:0; text-align:left; cursor:pointer; color:var(--ink); font-weight:700; font-size:.88rem; line-height:1.2; }
   .xm-name small{ display:block; font-size:1.02rem; font-weight:900; color:var(--blue); margin-top:2px; }
   .xm-row .card-control{ flex:0 0 auto; }
+  .xm-opts{ display:flex; flex-wrap:wrap; gap:6px; padding:4px 14px 10px; }
+  .xm-pill{ border:1.5px solid #1F3B30; background:#fff; color:#1F3B30; border-radius:999px; padding:6px 12px; font:inherit; font-weight:700; font-size:.82rem; cursor:pointer; }
+  .xm-pill.on{ background:#1F3B30; color:#fff; }
+  .xm-toggle{ border-style:dashed; }
+  .xm-toggle.on{ border-style:solid; }
   .xm-row .buy{ background:#1F3B30; }
   .xm-hint{ font-size:.76rem; opacity:.8; margin:2px 16px 0; }
   .catnav a.is-xmas{ background:#8E1D25; color:#fff; }
@@ -1623,14 +1628,14 @@
     document.getElementById('xm-sub').textContent = XMAS.sub || XMAS_SUB_DEFAULT;
     var groups = XMAS_GROUPS.map(function(g){ return {title:g.title, re:g.re, items:[]}; });
     XMAS.items.forEach(function(item){
-      var g = groups.filter(function(x){ return x.re.test(item.name); })[0];
+      var g = groups.filter(function(x){ return x.re && x.re.test(item.name); })[0];
       if (!g){ g = {title:item.name, re:null, items:[]}; groups.push(g); }
       g.items.push(item);
     });
     function label(g, item){
       var t = g.re ? item.name.replace(g.re, '') : '';
       t = t.replace(/[()]/g, '').trim();
-      return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Entero';
+      return t ? t.charAt(0).toUpperCase() + t.slice(1) : (g.re ? 'Entero' : '');
     }
     function photoOf(item){
       return item.photo ? '<img src="'+item.photo+'" alt="'+escAttr(altText(XMAS, item))+'" style="'+photoCss(item.photoPos, item.photoZoom)+'">' : XMAS_TILE;
@@ -1644,14 +1649,48 @@
       var cover = g.items.filter(function(i){ return i.photo; })[0] || g.items[0];
       card.innerHTML = '<button type="button" class="xm-photo" aria-label="Ver '+escAttr(g.title)+'">'+photoOf(cover)+'</button><h3>'+g.title+'</h3>';
       card.querySelector('.xm-photo').addEventListener('click', function(){ open(cover); });
+      /* variantes: "<plato> cocinado" es la versión cocinada de "<plato>" (se elige con un interruptor) */
+      var cookedOf = {}, bases = [];
       g.items.forEach(function(item){
-        var row = document.createElement('div');
-        row.className = 'xm-row';
-        row.innerHTML = '<button type="button" class="xm-name">'+label(g, item)+'<small class="tabular">$'+item.price.toLocaleString('es-AR')+'</small></button><div class="card-control"></div>';
-        row.querySelector('.xm-name').addEventListener('click', function(){ open(item); });
-        ITEM_REGISTRY.push({el: row.querySelector('.card-control'), catId: XMAS.id, catTitle: XMAS.title, itemName: item.name, price: item.price});
-        card.appendChild(row);
+        var m = /^(.*\S)\s+cocinad[oa]$/i.exec(item.name);
+        var baseItem = m ? g.items.filter(function(x){ return x.name.toLowerCase() === m[1].toLowerCase(); })[0] : null;
+        if (baseItem) cookedOf[baseItem.name] = item; else bases.push(item);
       });
+      var sel = {base: bases[0], cooked: false};
+      function cur(){ return (sel.cooked && cookedOf[sel.base.name]) || sel.base; }
+      var opts = document.createElement('div'); opts.className = 'xm-opts';
+      var row = document.createElement('div'); row.className = 'xm-row';
+      row.innerHTML = '<button type="button" class="xm-name"></button><div class="card-control"></div>';
+      var nameBtn = row.querySelector('.xm-name');
+      var entry = {el: row.querySelector('.card-control'), catId: XMAS.id, catTitle: XMAS.title, itemName: '', price: 0};
+      function paint(){
+        var it = cur();
+        entry.itemName = it.name; entry.price = it.price;
+        nameBtn.innerHTML = label(g, it)+'<small class="tabular">$'+it.price.toLocaleString('es-AR')+'</small>';
+        opts.innerHTML = '';
+        if (bases.length > 1) bases.forEach(function(b){
+          var pill = document.createElement('button'); pill.type = 'button';
+          pill.className = 'xm-pill' + (b === sel.base ? ' on' : '');
+          pill.textContent = label(g, b);
+          pill.addEventListener('click', function(){ sel.base = b; paint(); });
+          opts.appendChild(pill);
+        });
+        var ck = cookedOf[sel.base.name];
+        if (ck){
+          var extra = ck.price - sel.base.price;
+          var t = document.createElement('button'); t.type = 'button';
+          t.className = 'xm-pill xm-toggle' + (sel.cooked ? ' on' : '');
+          t.textContent = (sel.cooked ? '✓ ' : '') + 'Cocinado' + (extra > 0 ? ' +$' + extra.toLocaleString('es-AR') : '');
+          t.addEventListener('click', function(){ sel.cooked = !sel.cooked; paint(); });
+          opts.appendChild(t);
+        }
+        opts.style.display = opts.children.length ? '' : 'none';
+        renderControl(entry);
+      }
+      nameBtn.addEventListener('click', function(){ open(cur()); });
+      card.appendChild(opts); card.appendChild(row);
+      ITEM_REGISTRY.push(entry);
+      paint();
       track.appendChild(card);
     });
     swapHero();
