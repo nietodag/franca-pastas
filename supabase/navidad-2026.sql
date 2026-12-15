@@ -15,11 +15,11 @@ from (values
   ('Vitel toné (para 5 personas)', 'Peceto, salsa vitel toné y shot de alcaparras. Rinde para 5 personas.', 60000, 'images/navidad-vitel-tone.jpg', 2),
   ('Torre de panqueques clásica', 'Lomito ahumado, jamón serrano, mortadela con pistachos, queso danbo, queso gorgonzola, huevo, queso con hierbas, hojas verdes, tomate y zanahoria. Decoración opcional: flores comestibles o rosa de tomate.', 60000, 'images/navidad-torre-panqueques.jpg', 3),
   ('Torre de panqueques veggie', 'Palta, zanahoria, champignones, choclo, tomate, huevo, rúcula, lechuga, morrones, aceituna y queso danbo. Decoración opcional: flores comestibles o rosa de tomate.', 45000, null, 4),
-  ('Bondiola de cerdo braseada', '1,5 kg. Rinde para 6 personas.', 60000, null, 5),
-  ('Osobuco braseado', '1,5 kg. Rinde para 6 personas.', 60000, null, 6),
+  ('Bondiola de cerdo braseada', '1,5 kg. Rinde para 6 personas.', 60000, 'images/navidad-carne-braseada.jpg', 6),
+  ('Osobuco braseado', '1,5 kg. Rinde para 6 personas.', 60000, 'images/navidad-carne-braseada.jpg', 7),
   ('Pollo arrollado clásico cocinado', 'Cebolla, zanahoria, huevo, queso danbo, ajíes y jamón cocido. Pollo grande: mínimo 9 rodajas. Se entrega cocinado.', 70000, 'images/navidad-pollo-arrollado.jpg', 8),
   ('Pollo arrollado agridulce cocinado', 'Cebolla, zanahoria, huevo, queso azul, ajíes, queso danbo, panceta, durazno y ciruelas. Pollo grande: mínimo 9 rodajas. Se entrega cocinado.', 75000, 'images/navidad-pollo-arrollado.jpg', 9),
-  ('Tarta de pollo', 'Tarta de pollo, huevo y mayonesa sobre masa de hojaldre.', 20000, 'images/navidad-tarta.jpg', 7)
+  ('Tarta de pollo', 'Tarta de pollo, huevo y mayonesa sobre masa de hojaldre.', 20000, 'images/navidad-tarta.jpg', 5)
 ) as v(name, description, price, photo_url, sort)
 where not exists (select 1 from products p where p.category_id = 'navidad' and p.name = v.name);
 
