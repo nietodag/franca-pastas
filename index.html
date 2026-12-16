@@ -1,4 +1,14 @@
-<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Franca Pastas · Pastas hechas a mano</title><meta name="description" content="Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Mirá el menú y pedí online por WhatsApp."><meta name="theme-color" content="#17333F"><meta property="og:type" content="website"><meta property="og:site_name" content="Franca Pastas"><meta property="og:locale" content="es_AR"><meta property="og:title" content="Franca Pastas · Pastas hechas a mano"><meta property="og:description" content="Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Mirá el menú y pedí online por WhatsApp."><meta property="og:url" content="https://francapastas.com/"><meta property="og:image" content="https://francapastas.com/images/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Franca Pastas · Pastas hechas a mano"><meta name="twitter:description" content="Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Mirá el menú y pedí online por WhatsApp."><meta name="twitter:image" content="https://francapastas.com/images/og.jpg"><link rel="icon" href="images/logo.png"><link rel="canonical" href="https://francapastas.com/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"FoodEstablishment","name":"Franca Pastas","description":"Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Delivery y take away.","url":"https://francapastas.com/","image":"https://francapastas.com/images/og.jpg","logo":"https://francapastas.com/images/logo.png","telephone":"+5492302660504","servesCuisine":["Pastas frescas","Pastas rellenas","Empanadas"],"priceRange":"$$","address":{"@type":"PostalAddress","addressLocality":"General Pico","addressRegion":"La Pampa","addressCountry":"AR"},"sameAs":["https://instagram.com/francapastas"]}</script></head><body>
+<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Franca Pastas · Pastas hechas a mano</title><meta name="description" content="Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Mirá el menú y pedí online por WhatsApp."><meta name="theme-color" content="#17333F"><meta property="og:type" content="website"><meta property="og:site_name" content="Franca Pastas"><meta property="og:locale" content="es_AR"><meta property="og:title" content="Franca Pastas · Pastas hechas a mano"><meta property="og:description" content="Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Mirá el menú y pedí online por WhatsApp."><meta property="og:url" content="https://francapastas.com/"><meta property="og:image" content="https://francapastas.com/images/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Franca Pastas · Pastas hechas a mano"><meta name="twitter:description" content="Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Mirá el menú y pedí online por WhatsApp."><meta name="twitter:image" content="https://francapastas.com/images/og.jpg"><link rel="icon" href="images/logo.png"><link rel="canonical" href="https://francapastas.com/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"FoodEstablishment","name":"Franca Pastas","description":"Pastas frescas y rellenas hechas a mano en General Pico, La Pampa. Delivery y take away.","url":"https://francapastas.com/","image":"https://francapastas.com/images/og.jpg","logo":"https://francapastas.com/images/logo.png","telephone":"+5492302660504","servesCuisine":["Pastas frescas","Pastas rellenas","Empanadas"],"priceRange":"$$","address":{"@type":"PostalAddress","addressLocality":"General Pico","addressRegion":"La Pampa","addressCountry":"AR"},"sameAs":["https://instagram.com/francapastas"]}</script><!-- Píxel de Meta: mide visitas, carritos y pedidos de los anuncios. Solo corre en francapastas.com. -->
+<script>
+(function(){
+  if (!/(^|\.)francapastas\.com$/.test(location.hostname)) return;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('set','autoConfig',false,'1876450273504999'); /* que no lea botones ni formularios */
+  fbq('init','1876450273504999');
+  fbq('track','PageView');
+})();
+</script>
+</head><body>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
@@ -964,6 +974,8 @@
   document.getElementById('fab-wa').href = waLink("Hola Franca! Quiero hacer un pedido.");
 
   /* ---------- cart ---------- */
+  /* eventos para el píxel de Meta (sin datos personales); si no está cargado no hace nada */
+  function pix(name, data){ if (window.fbq) window.fbq('track', name, data); }
   var CART_KEY = 'franca_cart_v1';
   var cart = [];
   try { cart = JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch(e){ cart = []; }
@@ -1112,6 +1124,7 @@
     if (idx !== -1){ cart[idx].qty++; } else { cart.push({catId:catId, catTitle:catTitle, itemName:itemName, price:price, qty:1, pid:pr ? pr.id : null}); }
     saveCart();
     renderCart();
+    pix('AddToCart', {content_name: itemName, content_category: catTitle, content_type: 'product', content_ids: pr ? [String(pr.id)] : [], value: price, currency: 'ARS'});
   }
   function changeQty(idx, delta){
     if (delta > 0 && cart[idx].qty + delta > limitFor(cart[idx].catId, cart[idx].itemName)){ toast(limitMsg(cart[idx].catId, cart[idx].itemName)); return; }
@@ -1292,8 +1305,11 @@
     cartCheckout.style.opacity = ".6";
     var w = window.open("about:blank", "_blank");
     var items = cart.map(function(c){ return {product_id: c.pid, qty: c.qty}; });
+    var pixOrder = {content_type: 'product', content_ids: cart.map(function(c){ return String(c.pid); }), num_items: cart.reduce(function(n, c){ return n + c.qty; }, 0), currency: 'ARS'};
+    pix('InitiateCheckout', Object.assign({value: cartTotal()}, pixOrder));
     supaFetch("rpc/place_order", {method:"POST", body: JSON.stringify({p_items: items, p_note: customerName})}).then(function(res){
       if (res.ok){
+        pix('Purchase', Object.assign({value: res.total != null ? res.total : cartTotal()}, pixOrder));
         var url = waLink(buildMsg(customerName, res));
         cart = []; saveCart();
         if (w) w.location.href = url; else window.location.href = url;
