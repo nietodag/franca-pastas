@@ -789,7 +789,7 @@
 <section class="xm" id="xm" style="display:none" aria-label="Especiales de Navidad">
   <div class="xm-kicker">Especiales de Navidad y Año Nuevo</div>
   <h2 id="xm-title">Navidad en Franca</h2>
-  <p class="xm-sub" id="xm-sub">Solo por encargue · para el 24/12 · pedidos hasta el 20/12</p>
+  <p class="xm-sub" id="xm-sub">Solo por encargue · para el 24/12 · pedidos hasta el 22/12</p>
   <div class="xm-track" id="xm-track"></div>
   <p class="xm-hint" id="xm-hint">Deslizá para ver más · tocá un nombre para ver los ingredientes</p>
   <a class="xm-all" id="xm-all" href="/" style="display:none">Ver toda la carta de pastas →</a>
@@ -919,10 +919,10 @@
 
 
   /* especiales de Navidad: se muestran mientras exista la categoría "navidad" y hasta XMAS_END */
-  var XMAS_END = Date.parse('2026-12-21T00:00:00-03:00');
+  var XMAS_END = Date.parse('2026-12-23T00:00:00-03:00');
   var XMAS = null;
   var ONLY_XMAS = document.body.getAttribute('data-only') === 'navidad';
-  var XMAS_SUB_DEFAULT = 'Solo por encargue · para el 24/12 · pedidos hasta el 20/12';
+  var XMAS_SUB_DEFAULT = 'Solo por encargue · para el 24/12 · pedidos hasta el 22/12';
   var XMAS_HERO = ["images/navidad-hero-1.jpg", "images/navidad-hero-2.jpg", "images/navidad-hero-3.jpg"];
   var XMAS_GROUPS = [
     {title:'Torre de panqueques', re:/^torre de panqueques\s*/i},
