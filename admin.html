@@ -165,7 +165,7 @@
 </div>
 
 <div id="app-view" class="hidden">
-  <div class="top"><h1>Admin · Franca</h1><div style="display:flex;gap:8px;"><a href="index.html" target="_blank">Ver sitio</a><button id="logout">Salir</button></div></div>
+  <div class="top"><h1>Admin · Franca</h1><div style="display:flex;gap:8px;"><a href="/pedidos">Pedidos de fiestas</a><a href="index.html" target="_blank">Ver sitio</a><button id="logout">Salir</button></div></div>
   <div class="wrap">
     <div class="tabs">
       <button class="tab on" data-tab="catalog">Catálogo</button>
@@ -341,7 +341,8 @@
       shown.forEach(function(o){
         html += '<div class="card order"><div class="order-h"><div><b>Pedido #' + o.id + '</b> <span style="color:var(--ink-soft)">· ' + fmtDate(o.created_at) + '</span>' +
           (o.note ? ' <span style="color:var(--ink-soft)">· ' + esc(o.note) + '</span>' : '') +
-          (o.discount_pct > 0 ? ' <span class="pill" style="background:var(--basil)">Mayorista -' + o.discount_pct + '%</span>' : '') + '</div>' +
+          (o.discount_pct > 0 ? ' <span class="pill" style="background:var(--basil)">Mayorista -' + o.discount_pct + '%</span>' : '') +
+          (o.deliver_on ? ' <span class="pill" style="background:var(--blue)">' + (o.deliver_mode === "envio" ? "Envío" : "Retiro") + ' ' + o.deliver_on.slice(8, 10) + '/' + o.deliver_on.slice(5, 7) + '</span>' : '') + '</div>' +
           '<div><span class="pill ' + o.status + '">' + o.status + '</span> <b style="margin-left:8px">' + money(o.total) + '</b>' +
           (o.discount_pct > 0 ? ' <span style="color:var(--ink-soft);font-size:.8rem;text-decoration:line-through">' + money(o.subtotal) + '</span>' : '') + '</div></div><ul>' +
           o.order_items.map(function(i){ return "<li>" + esc(i.name) + " ×" + i.qty + " <span>(" + money(i.qty * i.unit_price) + ")</span></li>"; }).join("") + '</ul><div style="display:flex;gap:8px;flex-wrap:wrap;">' +

@@ -696,6 +696,13 @@
   .cart-name-input:focus{ outline:none; border-color:var(--blue); }
   .cart-name-input.err{ border-color:#B5473F; }
   .cart-name-err{ color:#B5473F; font-weight:700; font-size:.76rem; margin:-6px 0 8px; min-height:1em; }
+  .cart-xm{ background:var(--surface-2); border-radius:12px; padding:12px 12px 4px; margin:0 0 12px; }
+  .cart-xm[hidden]{ display:none; }
+  .cart-xm-title{ font-size:.8rem; font-weight:800; color:var(--ink); margin:0 0 8px; }
+  .cart-xm select{ width:100%; padding:11px 14px; border:1.5px solid var(--line); border-radius:10px; font-size:.95rem; color:var(--ink); background:var(--surface); margin-bottom:10px; font-family:inherit; }
+  .cart-xm select:focus{ outline:none; border-color:var(--blue); }
+  .cart-xm select.err{ border-color:#B5473F; }
+  .cart-xm .cart-name-label{ margin-bottom:4px; }
 
   .section-label-only{ scroll-margin-top:136px; }
 
@@ -882,6 +889,18 @@
     <label class="cart-name-label" for="cart-name">Nombre para el pedido</label>
     <input type="text" id="cart-name" class="cart-name-input" placeholder="Francisca" autocomplete="name" maxlength="60">
     <div class="cart-name-err" id="cart-name-err"></div>
+    <div class="cart-xm" id="cart-xm" hidden>
+      <p class="cart-xm-title">Tu pedido incluye especiales de fiestas: elegí cuándo lo querés</p>
+      <label class="cart-name-label" for="cart-xm-day">¿Para qué día?</label>
+      <select id="cart-xm-day" aria-required="true"></select>
+      <label class="cart-name-label" for="cart-xm-mode">¿Retirás o te lo enviamos?</label>
+      <select id="cart-xm-mode" aria-required="true">
+        <option value="">Elegí una opción</option>
+        <option value="retiro">Retiro yo</option>
+        <option value="envio">Quiero que me lo envíen</option>
+      </select>
+      <div class="cart-name-err" id="cart-xm-err"></div>
+    </div>
     <a class="btn btn-primary cart-checkout" id="cart-checkout" href="#">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.29-1.39a9.9 9.9 0 0 0 4.75 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z"/></svg>
       Confirmar pedido por WhatsApp
@@ -1202,6 +1221,37 @@
     renderCartTotals();
   });
 
+  /* ---------- fiestas: día y modo obligatorios ---------- */
+  var XMAS_DAYS_FROM = '2026-12-23', XMAS_DAYS_TO = '2026-12-31'; /* días que se ofrecen para retirar/enviar */
+  var XMAS_KEY = 'franca_xmas_v1';
+  var xmDay = document.getElementById('cart-xm-day'), xmMode = document.getElementById('cart-xm-mode');
+  var DOW = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  function dayLabelES(iso){
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return DOW[d.getDay()] + ' ' + (+p[2]) + '/' + (+p[1]);
+  }
+  function todayAR(){ return new Date(Date.now() - 3*3600*1000).toISOString().slice(0, 10); }
+  function buildXmasDays(){
+    var t = todayAR(), saved = '';
+    try { saved = (JSON.parse(localStorage.getItem(XMAS_KEY)) || {}).day || ''; } catch(e){}
+    var html = '<option value="">Elegí el día</option>', p = XMAS_DAYS_FROM.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    while (true){
+      var iso = d.toISOString().slice(0, 10);
+      if (iso > XMAS_DAYS_TO) break;
+      if (iso >= t) html += '<option value="' + iso + '">' + dayLabelES(iso).replace(/^./, function(c){ return c.toUpperCase(); }) + '</option>';
+      d.setUTCDate(d.getUTCDate() + 1);
+    }
+    xmDay.innerHTML = html;
+    if (saved && xmDay.querySelector('option[value="' + saved + '"]')) xmDay.value = saved;
+    try { var m = (JSON.parse(localStorage.getItem(XMAS_KEY)) || {}).mode; if (m) xmMode.value = m; } catch(e){}
+  }
+  function saveXmas(){ try { localStorage.setItem(XMAS_KEY, JSON.stringify({day: xmDay.value, mode: xmMode.value})); } catch(e){} }
+  [xmDay, xmMode].forEach(function(el){ el.addEventListener('change', function(){
+    el.classList.remove('err'); document.getElementById('cart-xm-err').textContent = ''; saveXmas();
+  }); });
+  buildXmasDays();
+  function cartHasXmas(){ return cart.some(function(c){ return c.catId === 'navidad'; }); }
+
   function renderCart(){
     var count = cartCount();
     cartBadge.textContent = count;
@@ -1239,6 +1289,7 @@
     }
 
     renderCartTotals();
+    document.getElementById('cart-xm').hidden = !cartHasXmas();
 
     syncControls();
   }
@@ -1273,7 +1324,10 @@
     var tail = pct > 0
       ? "\n\nSubtotal: $" + sub.toLocaleString('es-AR') + "\nDescuento mayorista (" + pct + "%): -$" + (sub - tot).toLocaleString('es-AR') + "\nTotal: $" + tot.toLocaleString('es-AR')
       : "\n\nTotal: $" + tot.toLocaleString('es-AR');
-    if (cart.some(function(c){ return c.catId === 'navidad'; })) tail += "\n\nIncluye especiales de Navidad (por encargue).";
+    if (cartHasXmas()){
+      tail += "\n\nIncluye especiales de Navidad (por encargue).";
+      if (xmDay.value) tail += "\nPara el " + dayLabelES(xmDay.value) + " · " + (xmMode.value === 'envio' ? "envío" : "retiro en el local");
+    }
     return "Hola soy " + who + " y quiero hacer este pedido:\n" + lines.join("\n") + tail;
   }
   function fixCartFromProblems(problems){
@@ -1301,13 +1355,21 @@
       cartNameInput.focus();
       return;
     }
+    var needXm = cartHasXmas();
+    if (needXm && (!xmDay.value || !xmMode.value)){
+      xmDay.classList.toggle('err', !xmDay.value);
+      xmMode.classList.toggle('err', !xmMode.value);
+      document.getElementById('cart-xm-err').textContent = !xmDay.value ? 'Elegí para qué día querés tu pedido.' : 'Elegí si retirás o querés que te lo enviemos.';
+      (!xmDay.value ? xmDay : xmMode).focus();
+      return;
+    }
     placing = true;
     cartCheckout.style.opacity = ".6";
     var w = window.open("about:blank", "_blank");
     var items = cart.map(function(c){ return {product_id: c.pid, qty: c.qty}; });
     var pixOrder = {content_type: 'product', content_ids: cart.map(function(c){ return String(c.pid); }), num_items: cart.reduce(function(n, c){ return n + c.qty; }, 0), currency: 'ARS'};
     pix('InitiateCheckout', Object.assign({value: cartTotal()}, pixOrder));
-    supaFetch("rpc/place_order", {method:"POST", body: JSON.stringify({p_items: items, p_note: customerName})}).then(function(res){
+    supaFetch("rpc/place_order", {method:"POST", body: JSON.stringify(needXm ? {p_items: items, p_note: customerName, p_deliver_on: xmDay.value, p_deliver_mode: xmMode.value} : {p_items: items, p_note: customerName})}).then(function(res){
       if (res.ok){
         pix('Purchase', Object.assign({value: res.total != null ? res.total : cartTotal()}, pixOrder));
         var url = waLink(buildMsg(customerName, res));
@@ -1317,6 +1379,13 @@
         return loadCatalog().then(function(){ renderMenu(); renderCart(); });
       }
       if (w) w.close();
+      var pr0 = (res.problems || []).filter(function(x){ return x.reason === 'falta_fecha' || x.reason === 'fecha_pasada'; })[0];
+      if (pr0){
+        if (pr0.reason === 'fecha_pasada'){ buildXmasDays(); xmDay.value = ''; }
+        document.getElementById('cart-xm').hidden = false;
+        document.getElementById('cart-xm-err').textContent = pr0.reason === 'fecha_pasada' ? 'Ese día ya pasó. Elegí otro.' : 'Elegí el día y si retirás o te lo enviamos.';
+        return;
+      }
       var msgs = fixCartFromProblems(res.problems || []);
       alert("Ojo, se agotó algo mientras armabas el pedido:\n\n" + (msgs.join("\n") || "Revisá tu carrito") + "\n\nAjustamos el carrito. Revisalo y confirmá de nuevo.");
       return loadCatalog().then(function(){ renderMenu(); renderCart(); });

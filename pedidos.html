@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pedidos de fiestas — Franca Pastas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF9F4; --surface:#fff; --surface-2:#EAF2F6; --ink:#17333F; --ink-soft:#5A7680;
+    --blue:#2E7EB0; --blue-deep:#1F5F8C; --navy:#17333F; --line:#E5E7DC;
+    --gold:#E8A33D; --basil:#6B8F4E; --red:#D14C33;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Titillium Web','Arial Narrow',system-ui,sans-serif;font-size:16px;}
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+  .hidden{display:none !important;}
+  .top{background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:10;}
+  .top h1{margin:0;font-size:1.05rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;}
+  .top a,.top button{color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.8rem;cursor:pointer;text-decoration:none;}
+  .wrap{max-width:900px;margin:0 auto;padding:16px 16px 60px;}
+  .login{max-width:360px;margin:12vh auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:28px;}
+  .login h2{margin:0 0 4px;font-weight:900;color:var(--blue);}
+  .login p{margin:0 0 18px;color:var(--ink-soft);font-size:.9rem;}
+  label{display:block;font-weight:700;font-size:.8rem;margin:12px 0 4px;}
+  input[type=email],input[type=password],input[type=date],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;}
+  .btn{background:var(--blue);color:#fff;border:none;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer;}
+  .btn:hover{background:var(--blue-deep);} .btn:disabled{opacity:.5;cursor:default;}
+  .btn.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--blue);}
+  .btn.danger{background:var(--red);} .btn.small{padding:6px 14px;font-size:.8rem;}
+  .err{color:var(--red);font-weight:700;font-size:.85rem;margin-top:10px;min-height:1.2em;}
+  .hint{color:var(--ink-soft);font-size:.8rem;}
+
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  .chip{background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:700;font-size:.85rem;cursor:pointer;}
+  .chip.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .chip small{opacity:.75;font-weight:600;margin-left:4px;}
+  .sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 16px;}
+  .kpi span{display:block;font-size:.7rem;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;}
+  .kpi b{font-size:1.4rem;font-weight:900;color:var(--blue);}
+
+  .day{margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--blue);padding-bottom:6px;}
+  .day h2{margin:0;font-weight:900;color:var(--blue);font-size:1.35rem;text-transform:capitalize;}
+  .day .meta{color:var(--ink-soft);font-weight:700;font-size:.9rem;}
+  .day.nodate{border-bottom-color:var(--gold);} .day.nodate h2{color:#B07B1F;text-transform:none;}
+  .prep{background:var(--surface-2);border-radius:10px;padding:10px 14px;margin:10px 0 14px;}
+  .prep h3{margin:0 0 6px;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
+  .prep ul{margin:0;padding:0;list-style:none;columns:2 260px;column-gap:24px;}
+  .prep li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-weight:600;break-inside:avoid;}
+  .prep li b{color:var(--blue);font-weight:900;}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;}
+  .card.cancelado{opacity:.55;}
+  .oh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;}
+  .oh .who{font-weight:900;font-size:1.05rem;}
+  .oh .small{color:var(--ink-soft);font-size:.8rem;font-weight:600;}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#fff;}
+  .pill.nuevo{background:var(--gold);} .pill.confirmado{background:var(--basil);} .pill.cancelado{background:var(--ink-soft);}
+  .pill.retiro{background:var(--blue);} .pill.envio{background:var(--navy);}
+  .card ul{margin:8px 0;padding-left:18px;color:var(--ink);}
+  .card li span{color:var(--ink-soft);}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;}
+  .edit{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:end;margin-top:10px;padding:10px;background:var(--surface-2);border-radius:8px;}
+  .edit label{margin:0 0 3px;}
+  @media (max-width:560px){ .edit{grid-template-columns:1fr 1fr;} }
+  @media print{
+    .top,.bar,.acts,.edit,.noprint{display:none !important;}
+    body{background:#fff;} .wrap{max-width:none;padding:0;}
+    .day{break-after:avoid;} .card{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<div id="login-view" class="login">
+  <h2>Pedidos de fiestas</h2>
+  <p>Entrá con tu usuario del admin.</p>
+  <form id="login-form">
+    <label for="em">Email</label><input type="email" id="em" autocomplete="username" required>
+    <label for="pw">Contraseña</label><input type="password" id="pw" autocomplete="current-password" required>
+    <div class="err" id="login-err"></div>
+    <button class="btn" type="submit" style="width:100%;margin-top:6px;">Entrar</button>
+  </form>
+  <p class="hint" style="margin-top:14px;">¿Olvidaste la contraseña? Recuperala desde <a href="/admin">/admin</a>.</p>
+</div>
+
+<div id="app-view" class="hidden">
+  <div class="top"><h1>Pedidos de fiestas · Franca</h1><div style="display:flex;gap:8px;"><a href="/admin">Admin</a><button id="logout">Salir</button></div></div>
+  <div class="wrap">
+    <div class="bar noprint">
+      <button class="btn small" id="reload">Actualizar</button>
+      <button class="btn small ghost" id="print">Imprimir</button>
+      <label style="display:flex;align-items:center;gap:6px;margin:0 0 0 6px;font-weight:600;"><input type="checkbox" id="show-canc" style="width:auto;"> Mostrar cancelados</label>
+    </div>
+    <div class="bar" id="day-chips"></div>
+    <div id="out"><p>Cargando…</p></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SUPA = "https://utlqzvgjudbmaphmsouk.supabase.co";
+  var KEY = "sb_publishable_Fl81X6B3irrEVdZigJj3ag_kGBN83PU";
+  var SESSION_KEY = "franca_admin_session"; /* la misma sesión que /admin */
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch(e){}
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function money(n){ return "$" + Number(n || 0).toLocaleString("es-AR"); }
+  function saveSession(s){ session = s; try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch(e){} }
+
+  function authRequest(grant, body){
+    return fetch(SUPA + "/auth/v1/token?grant_type=" + grant, {method:"POST", headers:{apikey:KEY, "Content-Type":"application/json"}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error_description || j.msg || "Error de acceso"); return j; }); });
+  }
+  function storeTokens(j){ saveSession({access:j.access_token, refresh:j.refresh_token, email:(j.user && j.user.email) || (session && session.email)}); }
+  function refresh(){
+    if (!session || !session.refresh) return Promise.reject(new Error("sin sesion"));
+    return authRequest("refresh_token", {refresh_token: session.refresh}).then(storeTokens);
+  }
+  function api(path, opts, retry){
+    opts = opts || {};
+    opts.headers = Object.assign({apikey:KEY, Authorization:"Bearer " + (session ? session.access : ""), "Content-Type":"application/json"}, opts.headers || {});
+    return fetch(SUPA + path, opts).then(function(r){
+      if ((r.status === 401 || r.status === 403) && !retry && session && session.refresh){
+        return refresh().then(function(){ opts.headers.Authorization = "Bearer " + session.access; return api(path, opts, true); });
+      }
+      if (!r.ok) return r.text().then(function(t){ throw new Error(t || ("http " + r.status)); });
+      return r.status === 204 ? null : r.text().then(function(t){ return t ? JSON.parse(t) : null; });
+    });
+  }
+  function rest(path, opts){ return api("/rest/v1/" + path, opts); }
+
+  $("login-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    $("login-err").textContent = "";
+    authRequest("password", {email: $("em").value.trim(), password: $("pw").value}).then(function(j){
+      storeTokens(j); return start();
+    }).catch(function(err){ $("login-err").textContent = err.message === "Invalid login credentials" ? "Email o contraseña incorrectos." : err.message; });
+  });
+  $("logout").addEventListener("click", function(){ try { localStorage.removeItem(SESSION_KEY); } catch(e){} location.reload(); });
+
+  function start(){
+    return rest("admins?select=user_id").then(function(rows){
+      if (!rows || !rows.length) throw new Error("Este usuario no tiene permisos de administrador.");
+      $("login-view").classList.add("hidden");
+      $("app-view").classList.remove("hidden");
+      load();
+    });
+  }
+
+  /* ---------- fechas ---------- */
+  var DOW = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+  function dayName(iso){
+    var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return DOW[d.getDay()] + " " + (+p[2]) + "/" + (+p[1]);
+  }
+  function fmtCreated(iso){
+    return new Date(iso).toLocaleString("es-AR", {timeZone:"America/Argentina/Buenos_Aires", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+  }
+  function todayAR(){ return new Date(Date.now() - 3*3600*1000).toISOString().slice(0, 10); }
+
+  /* ---------- datos ---------- */
+  var ROWS = [], dayFilter = "all";
+  $("show-canc").addEventListener("change", render);
+  $("reload").addEventListener("click", load);
+  $("print").addEventListener("click", function(){ window.print(); });
+
+  function isXmas(o){
+    return o.deliver_on || (o.order_items || []).some(function(i){ return i.products && i.products.category_id === "navidad"; });
+  }
+  function load(){
+    $("out").innerHTML = "<p>Cargando…</p>";
+    rest("orders?select=id,created_at,status,total,note,deliver_on,deliver_mode,order_items(name,qty,unit_price,products(category_id))&order=created_at.desc&limit=1000")
+      .then(function(rows){ ROWS = rows.filter(isXmas); render(); })
+      .catch(function(e){ $("out").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
+  }
+
+  function setStatus(id, status, btn){
+    if (status === "cancelado" && !confirm("¿Cancelar el pedido #" + id + "? El stock vuelve a estar disponible.")) return;
+    btn.disabled = true;
+    rest("rpc/set_order_status", {method:"POST", body: JSON.stringify({p_order: id, p_status: status})})
+      .then(load).catch(function(e){ alert("No se pudo cambiar: " + e.message); btn.disabled = false; });
+  }
+  function savePlan(id, day, mode, btn){
+    if (!day || !mode){ alert("Elegí el día y si es retiro o envío."); return; }
+    btn.disabled = true;
+    rest("orders?id=eq." + id, {method:"PATCH", headers:{Prefer:"return=minimal"}, body: JSON.stringify({deliver_on: day, deliver_mode: mode})})
+      .then(load).catch(function(e){ alert("No se pudo guardar: " + e.message); btn.disabled = false; });
+  }
+
+  function orderCard(o){
+    var items = (o.order_items || []).map(function(i){
+      return "<li>" + esc(i.name) + " ×" + i.qty + " <span>(" + money(i.qty * i.unit_price) + ")</span></li>";
+    }).join("");
+    var mode = o.deliver_mode ? '<span class="pill ' + o.deliver_mode + '">' + (o.deliver_mode === "envio" ? "Envío" : "Retiro") + "</span> " : "";
+    return '<div class="card ' + o.status + '" data-id="' + o.id + '">' +
+      '<div class="oh"><div><span class="who">' + esc(o.note || "Sin nombre") + '</span> <span class="small">· #' + o.id + " · pedido el " + fmtCreated(o.created_at) + "</span></div>" +
+      "<div>" + mode + '<span class="pill ' + o.status + '">' + o.status + '</span> <b style="margin-left:8px">' + money(o.total) + "</b></div></div>" +
+      "<ul>" + items + "</ul>" +
+      '<div class="acts">' +
+        (o.status !== "confirmado" ? '<button class="btn small" data-set="confirmado">Confirmar</button>' : "") +
+        (o.status !== "cancelado" ? '<button class="btn small danger" data-set="cancelado">Cancelar y devolver stock</button>' : "") +
+        (o.status !== "nuevo" ? '<button class="btn small ghost" data-set="nuevo">Volver a nuevo</button>' : "") +
+        '<button class="btn small ghost" data-plan>' + (o.deliver_on ? "Cambiar día / modo" : "Asignar día") + "</button>" +
+      "</div>" +
+      '<div class="edit hidden" data-edit>' +
+        '<div><label>Día</label><input type="date" data-day value="' + (o.deliver_on || "") + '"></div>' +
+        '<div><label>Modo</label><select data-mode><option value="">Elegí</option><option value="retiro"' + (o.deliver_mode === "retiro" ? " selected" : "") + '>Retiro</option><option value="envio"' + (o.deliver_mode === "envio" ? " selected" : "") + ">Envío</option></select></div>" +
+        '<button class="btn small" data-save>Guardar</button><button class="btn small ghost" data-no>Cancelar</button>' +
+      "</div></div>";
+  }
+
+  function render(){
+    var showCanc = $("show-canc").checked;
+    var list = ROWS.filter(function(o){ return showCanc || o.status !== "cancelado"; });
+
+    /* agrupar por día */
+    var groups = {}, order = [];
+    list.forEach(function(o){
+      var k = o.deliver_on || "sin";
+      if (!groups[k]){ groups[k] = []; order.push(k); }
+      groups[k].push(o);
+    });
+    order.sort(function(a, b){ if (a === "sin") return -1; if (b === "sin") return 1; return a < b ? -1 : 1; });
+
+    /* chips */
+    var chips = '<button class="chip' + (dayFilter === "all" ? " on" : "") + '" data-d="all">Todos <small>' + list.length + "</small></button>";
+    order.forEach(function(k){
+      chips += '<button class="chip' + (dayFilter === k ? " on" : "") + '" data-d="' + k + '">' + (k === "sin" ? "Sin día" : dayName(k)) + " <small>" + groups[k].length + "</small></button>";
+    });
+    $("day-chips").innerHTML = chips;
+    $("day-chips").querySelectorAll("[data-d]").forEach(function(b){ b.addEventListener("click", function(){ dayFilter = b.dataset.d; render(); }); });
+    if (dayFilter !== "all" && !groups[dayFilter]) dayFilter = "all";
+
+    var live = list.filter(function(o){ return o.status !== "cancelado"; });
+    var html = '<div class="sum"><div class="kpi"><span>Pedidos activos</span><b>' + live.length + '</b></div>' +
+      '<div class="kpi"><span>Por confirmar</span><b>' + live.filter(function(o){ return o.status === "nuevo"; }).length + '</b></div>' +
+      '<div class="kpi"><span>Total</span><b>' + money(live.reduce(function(a, o){ return a + o.total; }, 0)) + "</b></div></div>";
+
+    if (!list.length) html += '<p style="color:var(--ink-soft)">Todavía no hay pedidos de fiestas.</p>';
+
+    order.forEach(function(k){
+      if (dayFilter !== "all" && dayFilter !== k) return;
+      var g = groups[k].slice().sort(function(a, b){
+        var ma = a.deliver_mode === "envio" ? 1 : 0, mb = b.deliver_mode === "envio" ? 1 : 0;
+        return ma - mb || (a.created_at < b.created_at ? -1 : 1);
+      });
+      var gl = g.filter(function(o){ return o.status !== "cancelado"; });
+      var tot = {}; gl.forEach(function(o){ (o.order_items || []).forEach(function(i){ tot[i.name] = (tot[i.name] || 0) + i.qty; }); });
+      var names = Object.keys(tot).sort(function(a, b){ return tot[b] - tot[a] || (a < b ? -1 : 1); });
+      var nRet = gl.filter(function(o){ return o.deliver_mode !== "envio"; }).length, nEnv = gl.length - nRet;
+      var isToday = k === todayAR();
+      html += '<div class="day' + (k === "sin" ? " nodate" : "") + '"><h2>' + (k === "sin" ? "Sin día asignado" : dayName(k) + (isToday ? " · hoy" : "")) + "</h2>" +
+        '<span class="meta">' + gl.length + " pedido" + (gl.length === 1 ? "" : "s") + (k === "sin" ? "" : " · " + nRet + " retiro" + (nRet === 1 ? "" : "s") + " · " + nEnv + " envío" + (nEnv === 1 ? "" : "s")) + " · " + money(gl.reduce(function(a, o){ return a + o.total; }, 0)) + "</span></div>";
+      if (k === "sin") html += '<p class="hint">Son pedidos hechos antes de que el sitio pidiera el día. Asignales uno con el botón de cada pedido.</p>';
+      if (names.length) html += '<div class="prep"><h3>Para preparar</h3><ul>' + names.map(function(n){ return "<li><span>" + esc(n) + "</span><b>×" + tot[n] + "</b></li>"; }).join("") + "</ul></div>";
+      html += g.map(orderCard).join("");
+    });
+    $("out").innerHTML = html;
+
+    $("out").querySelectorAll(".card").forEach(function(card){
+      var id = Number(card.dataset.id);
+      card.querySelectorAll("[data-set]").forEach(function(b){ b.addEventListener("click", function(){ setStatus(id, b.dataset.set, b); }); });
+      var box = card.querySelector("[data-edit]");
+      card.querySelector("[data-plan]").addEventListener("click", function(){ box.classList.toggle("hidden"); });
+      box.querySelector("[data-no]").addEventListener("click", function(){ box.classList.add("hidden"); });
+      box.querySelector("[data-save]").addEventListener("click", function(){ savePlan(id, box.querySelector("[data-day]").value, box.querySelector("[data-mode]").value, this); });
+    });
+  }
+
+  if (session && session.access){ start().catch(function(){ /* sesión vencida: queda el login */ }); }
+})();
+</script>
+</body>
+</html>
