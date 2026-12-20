@@ -67,6 +67,17 @@
   .edit{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:end;margin-top:10px;padding:10px;background:var(--surface-2);border-radius:8px;}
   .edit label{margin:0 0 3px;}
   @media (max-width:560px){ .edit{grid-template-columns:1fr 1fr;} }
+  .ie{margin-top:10px;padding:12px;background:var(--surface-2);border-radius:8px;}
+  .ie h4{margin:0 0 8px;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
+  .ie-row{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);}
+  .ie-row .nm{font-weight:700;} .ie-row .nm small{display:block;color:var(--ink-soft);font-weight:600;}
+  .qty{display:inline-flex;align-items:center;gap:8px;}
+  .qty button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--blue);background:#fff;color:var(--blue);font-weight:900;font-size:1.1rem;line-height:1;cursor:pointer;padding:0;}
+  .qty b{min-width:22px;text-align:center;}
+  .ie-row .x{background:none;border:none;color:var(--red);font-size:1.3rem;cursor:pointer;padding:0 4px;}
+  .ie-add{display:flex;gap:8px;margin-top:10px;} .ie-add select{flex:1;}
+  .ie-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;}
+  .ie-tot .t{font-weight:900;font-size:1.1rem;} .ie-tot .t small{color:var(--ink-soft);font-weight:600;}
   @media print{
     .top,.bar,.acts,.edit,.noprint{display:none !important;}
     body{background:#fff;} .wrap{max-width:none;padding:0;}
@@ -176,7 +187,7 @@
   }
   function load(){
     $("out").innerHTML = "<p>Cargando…</p>";
-    rest("orders?select=id,created_at,status,total,note,deliver_on,deliver_mode,order_items(name,qty,unit_price,products(category_id))&order=created_at.desc&limit=1000")
+    rest("orders?select=id,created_at,status,total,note,deliver_on,deliver_mode,discount_pct,order_items(product_id,name,qty,unit_price,products(category_id))&order=created_at.desc&limit=1000")
       .then(function(rows){ ROWS = rows.filter(isXmas); render(); })
       .catch(function(e){ $("out").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
   }
@@ -207,13 +218,89 @@
         (o.status !== "confirmado" ? '<button class="btn small" data-set="confirmado">Confirmar</button>' : "") +
         (o.status !== "cancelado" ? '<button class="btn small danger" data-set="cancelado">Cancelar y devolver stock</button>' : "") +
         (o.status !== "nuevo" ? '<button class="btn small ghost" data-set="nuevo">Volver a nuevo</button>' : "") +
+        '<button class="btn small ghost" data-mod>Modificar pedido</button>' +
         '<button class="btn small ghost" data-plan>' + (o.deliver_on ? "Cambiar día / modo" : "Asignar día") + "</button>" +
       "</div>" +
+      '<div class="ie hidden" data-ie></div>' +
       '<div class="edit hidden" data-edit>' +
         '<div><label>Día</label><input type="date" data-day value="' + (o.deliver_on || "") + '"></div>' +
         '<div><label>Modo</label><select data-mode><option value="">Elegí</option><option value="retiro"' + (o.deliver_mode === "retiro" ? " selected" : "") + '>Retiro</option><option value="envio"' + (o.deliver_mode === "envio" ? " selected" : "") + ">Envío</option></select></div>" +
         '<button class="btn small" data-save>Guardar</button><button class="btn small ghost" data-no>Cancelar</button>' +
       "</div></div>";
+  }
+
+  /* ---------- modificar pedido ---------- */
+  var CATALOG = null;
+  function loadCatalog(){
+    if (CATALOG) return Promise.resolve(CATALOG);
+    return rest("products?select=id,name,price,stock,category_id,categories(title,sort)&active=eq.true&order=category_id.asc,sort.asc&limit=500").then(function(rows){
+      CATALOG = rows; return rows;
+    });
+  }
+  function openEditor(card, id){
+    var box = card.querySelector("[data-ie]");
+    if (!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
+    var o = ROWS.filter(function(x){ return x.id === id; })[0];
+    var lines = (o.order_items || []).map(function(i){ return {pid: i.product_id, name: i.name, qty: i.qty, unit: i.unit_price}; });
+    box.classList.remove("hidden");
+    box.innerHTML = "<p>Cargando platos…</p>";
+    loadCatalog().then(function(cat){ drawEditor(box, o, lines, cat); })
+      .catch(function(e){ box.innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
+  }
+  function drawEditor(box, o, lines, cat){
+    var pct = o.discount_pct || 0;
+    function priceOf(pid){ var p = cat.filter(function(c){ return c.id === pid; })[0]; return p ? p.price : 0; }
+    function total(){
+      var sub = lines.reduce(function(a, l){ return a + l.qty * (l.unit != null ? l.unit : priceOf(l.pid)); }, 0);
+      return Math.round(sub * (100 - pct) / 100);
+    }
+    var opts = '<option value="">Agregar un plato…</option>', last = null;
+    cat.forEach(function(p){
+      var t = (p.categories && p.categories.title) || p.category_id;
+      if (t !== last){ if (last !== null) opts += "</optgroup>"; opts += '<optgroup label="' + esc(t) + '">'; last = t; }
+      opts += '<option value="' + p.id + '">' + esc(p.name) + " · " + money(p.price) + "</option>";
+    });
+    if (last !== null) opts += "</optgroup>";
+
+    function paint(){
+      var rows = lines.map(function(l, idx){
+        return '<div class="ie-row"><div class="nm">' + esc(l.name) + "<small>" + money(l.unit != null ? l.unit : priceOf(l.pid)) + " c/u" + (l.pid == null ? " · plato eliminado, no se puede cambiar" : "") + "</small></div>" +
+          (l.pid == null ? "<span>×" + l.qty + "</span><span></span>" :
+            '<div class="qty"><button data-m="' + idx + '" aria-label="Menos">−</button><b>' + l.qty + '</b><button data-p="' + idx + '" aria-label="Más">+</button></div>' +
+            '<button class="x" data-x="' + idx + '" aria-label="Sacar">×</button>') +
+          "<b>" + money(l.qty * (l.unit != null ? l.unit : priceOf(l.pid))) + "</b></div>";
+      }).join("");
+      box.innerHTML = "<h4>Modificar pedido #" + o.id + "</h4>" + rows +
+        '<div class="ie-add"><select data-add>' + opts + '</select></div>' +
+        '<div class="ie-tot"><div class="t"><small>Total nuevo</small> ' + money(total()) + (total() !== o.total ? ' <small>(antes ' + money(o.total) + ")</small>" : "") + (pct > 0 ? ' <small>· incluye -' + pct + "% mayorista</small>" : "") + "</div>" +
+        '<div class="acts"><button class="btn small" data-ok>Guardar cambios</button><button class="btn small ghost" data-no>Cerrar</button></div></div>' +
+        '<p class="hint" style="margin:8px 0 0">Los platos que ya estaban conservan su precio; los que agregues van al precio de hoy. El stock se ajusta solo.</p>';
+      box.querySelectorAll("[data-m]").forEach(function(b){ b.addEventListener("click", function(){ var l = lines[+b.dataset.m]; if (l.qty > 1) l.qty--; paint(); }); });
+      box.querySelectorAll("[data-p]").forEach(function(b){ b.addEventListener("click", function(){ lines[+b.dataset.p].qty++; paint(); }); });
+      box.querySelectorAll("[data-x]").forEach(function(b){ b.addEventListener("click", function(){
+        if (lines.length === 1){ alert("El pedido no puede quedar vacío. Si ya no va, cancelalo."); return; }
+        lines.splice(+b.dataset.x, 1); paint();
+      }); });
+      box.querySelector("[data-add]").addEventListener("change", function(){
+        var pid = Number(this.value); if (!pid) return;
+        var ex = lines.filter(function(l){ return l.pid === pid; })[0];
+        if (ex) ex.qty++;
+        else { var p = cat.filter(function(c){ return c.id === pid; })[0]; lines.push({pid: pid, name: p.name, qty: 1, unit: null}); }
+        paint();
+      });
+      box.querySelector("[data-no]").addEventListener("click", function(){ box.classList.add("hidden"); });
+      box.querySelector("[data-ok]").addEventListener("click", function(){
+        var btn = this; btn.disabled = true;
+        var items = lines.filter(function(l){ return l.pid != null; }).map(function(l){ return {product_id: l.pid, qty: l.qty}; });
+        rest("rpc/admin_edit_order", {method:"POST", body: JSON.stringify({p_order: o.id, p_items: items})}).then(function(res){
+          if (res && res.ok){ load(); return; }
+          var pr = (res && res.problems || [])[0] || {};
+          alert(pr.reason === "sin_stock" ? "No alcanza el stock de " + pr.name + " (hay " + pr.available + " para este pedido). Subí el stock en el catálogo del admin si corresponde." : "No se pudo guardar el cambio.");
+          btn.disabled = false;
+        }).catch(function(e){ alert("No se pudo guardar: " + e.message); btn.disabled = false; });
+      });
+    }
+    paint();
   }
 
   function render(){
@@ -267,6 +354,7 @@
     $("out").querySelectorAll(".card").forEach(function(card){
       var id = Number(card.dataset.id);
       card.querySelectorAll("[data-set]").forEach(function(b){ b.addEventListener("click", function(){ setStatus(id, b.dataset.set, b); }); });
+      card.querySelector("[data-mod]").addEventListener("click", function(){ openEditor(card, id); });
       var box = card.querySelector("[data-edit]");
       card.querySelector("[data-plan]").addEventListener("click", function(){ box.classList.toggle("hidden"); });
       box.querySelector("[data-no]").addEventListener("click", function(){ box.classList.add("hidden"); });
