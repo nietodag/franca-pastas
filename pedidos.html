@@ -75,7 +75,7 @@
   .qty button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--blue);background:#fff;color:var(--blue);font-weight:900;font-size:1.1rem;line-height:1;cursor:pointer;padding:0;}
   .qty b{min-width:22px;text-align:center;}
   .ie-row .x{background:none;border:none;color:var(--red);font-size:1.3rem;cursor:pointer;padding:0 4px;}
-  .ie-add{display:flex;gap:8px;margin-top:10px;} .ie-add select{flex:1;}
+  .ie-add{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;} .ie-add select{flex:1;min-width:200px;}
   .ie-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;}
   .ie-tot .t{font-weight:900;font-size:1.1rem;} .ie-tot .t small{color:var(--ink-soft);font-weight:600;}
   @media print{
@@ -187,7 +187,7 @@
   }
   function load(){
     $("out").innerHTML = "<p>Cargando…</p>";
-    rest("orders?select=id,created_at,status,total,note,deliver_on,deliver_mode,discount_pct,order_items(product_id,name,qty,unit_price,products(category_id))&order=created_at.desc&limit=1000")
+    rest("orders?select=id,created_at,status,total,note,deliver_on,deliver_mode,discount_pct,order_items(product_id,half,name,qty,unit_price,products(category_id))&order=created_at.desc&limit=1000")
       .then(function(rows){ ROWS = rows.filter(isXmas); render(); })
       .catch(function(e){ $("out").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
   }
@@ -241,7 +241,7 @@
     var box = card.querySelector("[data-ie]");
     if (!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
     var o = ROWS.filter(function(x){ return x.id === id; })[0];
-    var lines = (o.order_items || []).map(function(i){ return {pid: i.product_id, name: i.name, qty: i.qty, unit: i.unit_price}; });
+    var lines = (o.order_items || []).map(function(i){ return {pid: i.product_id, half: !!i.half, name: i.name, qty: i.qty, unit: i.unit_price}; });
     box.classList.remove("hidden");
     box.innerHTML = "<p>Cargando platos…</p>";
     loadCatalog().then(function(cat){ drawEditor(box, o, lines, cat); })
@@ -249,9 +249,10 @@
   }
   function drawEditor(box, o, lines, cat){
     var pct = o.discount_pct || 0;
-    function priceOf(pid){ var p = cat.filter(function(c){ return c.id === pid; })[0]; return p ? p.price : 0; }
+    function priceOf(pid, half){ var p = cat.filter(function(c){ return c.id === pid; })[0]; var v = p ? p.price : 0; return half ? Math.round(v / 2) : v; }
+    function unitOf(l){ return l.unit != null ? l.unit : priceOf(l.pid, l.half); }
     function total(){
-      var sub = lines.reduce(function(a, l){ return a + l.qty * (l.unit != null ? l.unit : priceOf(l.pid)); }, 0);
+      var sub = lines.reduce(function(a, l){ return a + l.qty * unitOf(l); }, 0);
       return Math.round(sub * (100 - pct) / 100);
     }
     var opts = '<option value="">Agregar un plato…</option>', last = null;
@@ -261,37 +262,40 @@
       opts += '<option value="' + p.id + '">' + esc(p.name) + " · " + money(p.price) + "</option>";
     });
     if (last !== null) opts += "</optgroup>";
+    var optsHalf = opts.replace('Agregar un plato…', 'Agregar media bandeja de…').replace(/(<option value="(\d+)">)([^<]*?) · \$[\d.]+/g, function(m, a, id, nm){ return a + nm + " · " + money(priceOf(Number(id), true)); });
 
     function paint(){
       var rows = lines.map(function(l, idx){
-        return '<div class="ie-row"><div class="nm">' + esc(l.name) + "<small>" + money(l.unit != null ? l.unit : priceOf(l.pid)) + " c/u" + (l.pid == null ? " · plato eliminado, no se puede cambiar" : "") + "</small></div>" +
+        return '<div class="ie-row"><div class="nm">' + esc(l.name) + "<small>" + money(unitOf(l)) + " c/u" + (l.half ? " · media bandeja" : "") + (l.pid == null ? " · plato eliminado, no se puede cambiar" : "") + "</small></div>" +
           (l.pid == null ? "<span>×" + l.qty + "</span><span></span>" :
             '<div class="qty"><button data-m="' + idx + '" aria-label="Menos">−</button><b>' + l.qty + '</b><button data-p="' + idx + '" aria-label="Más">+</button></div>' +
             '<button class="x" data-x="' + idx + '" aria-label="Sacar">×</button>') +
-          "<b>" + money(l.qty * (l.unit != null ? l.unit : priceOf(l.pid))) + "</b></div>";
+          "<b>" + money(l.qty * unitOf(l)) + "</b></div>";
       }).join("");
       box.innerHTML = "<h4>Modificar pedido #" + o.id + "</h4>" + rows +
-        '<div class="ie-add"><select data-add>' + opts + '</select></div>' +
+        '<div class="ie-add"><select data-add>' + opts + '</select><select data-addh>' + optsHalf + '</select></div>' +
         '<div class="ie-tot"><div class="t"><small>Total nuevo</small> ' + money(total()) + (total() !== o.total ? ' <small>(antes ' + money(o.total) + ")</small>" : "") + (pct > 0 ? ' <small>· incluye -' + pct + "% mayorista</small>" : "") + "</div>" +
         '<div class="acts"><button class="btn small" data-ok>Guardar cambios</button><button class="btn small ghost" data-no>Cerrar</button></div></div>' +
-        '<p class="hint" style="margin:8px 0 0">Los platos que ya estaban conservan su precio; los que agregues van al precio de hoy. El stock se ajusta solo.</p>';
+        '<p class="hint" style="margin:8px 0 0">Los platos que ya estaban conservan su precio; los que agregues van al precio de hoy. La media bandeja cuesta la mitad y no mueve stock. El stock se ajusta solo.</p>';
       box.querySelectorAll("[data-m]").forEach(function(b){ b.addEventListener("click", function(){ var l = lines[+b.dataset.m]; if (l.qty > 1) l.qty--; paint(); }); });
       box.querySelectorAll("[data-p]").forEach(function(b){ b.addEventListener("click", function(){ lines[+b.dataset.p].qty++; paint(); }); });
       box.querySelectorAll("[data-x]").forEach(function(b){ b.addEventListener("click", function(){
         if (lines.length === 1){ alert("El pedido no puede quedar vacío. Si ya no va, cancelalo."); return; }
         lines.splice(+b.dataset.x, 1); paint();
       }); });
-      box.querySelector("[data-add]").addEventListener("change", function(){
-        var pid = Number(this.value); if (!pid) return;
-        var ex = lines.filter(function(l){ return l.pid === pid; })[0];
+      function addLine(pid, half){
+        if (!pid) return;
+        var ex = lines.filter(function(l){ return l.pid === pid && l.half === half; })[0];
         if (ex) ex.qty++;
-        else { var p = cat.filter(function(c){ return c.id === pid; })[0]; lines.push({pid: pid, name: p.name, qty: 1, unit: null}); }
+        else { var p = cat.filter(function(c){ return c.id === pid; })[0]; lines.push({pid: pid, half: half, name: (half ? "Media bandeja · " : "") + p.name, qty: 1, unit: null}); }
         paint();
-      });
+      }
+      box.querySelector("[data-add]").addEventListener("change", function(){ addLine(Number(this.value), false); });
+      box.querySelector("[data-addh]").addEventListener("change", function(){ addLine(Number(this.value), true); });
       box.querySelector("[data-no]").addEventListener("click", function(){ box.classList.add("hidden"); });
       box.querySelector("[data-ok]").addEventListener("click", function(){
         var btn = this; btn.disabled = true;
-        var items = lines.filter(function(l){ return l.pid != null; }).map(function(l){ return {product_id: l.pid, qty: l.qty}; });
+        var items = lines.filter(function(l){ return l.pid != null; }).map(function(l){ return {product_id: l.pid, qty: l.qty, half: l.half}; });
         rest("rpc/admin_edit_order", {method:"POST", body: JSON.stringify({p_order: o.id, p_items: items})}).then(function(res){
           if (res && res.ok){ load(); return; }
           var pr = (res && res.problems || [])[0] || {};
