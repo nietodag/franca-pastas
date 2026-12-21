@@ -695,6 +695,11 @@
   .cart-name-input{ width:100%; padding:11px 14px; border:1.5px solid var(--line); border-radius:10px; font-size:.95rem; color:var(--ink); background:var(--surface); margin-bottom:10px; }
   .cart-name-input:focus{ outline:none; border-color:var(--blue); }
   .cart-name-input.err{ border-color:#B5473F; }
+  .cart-code-row{ display:flex; gap:8px; }
+  .cart-code-row .cart-name-input{ flex:1; min-width:0; text-transform:uppercase; }
+  .cart-code-row .cart-name-input::placeholder{ text-transform:none; }
+  .cart-code-btn{ flex:none; align-self:flex-start; padding:11px 16px; border:1.5px solid var(--blue); border-radius:10px; background:transparent; color:var(--blue); font:inherit; font-weight:700; font-size:.9rem; cursor:pointer; }
+  .cart-code-msg{ font-weight:700; font-size:.76rem; margin:-6px 0 8px; min-height:1em; color:#B5473F; } .cart-code-msg.ok{ color:#2F7D4F; }
   .cart-name-err{ color:#B5473F; font-weight:700; font-size:.76rem; margin:-6px 0 8px; min-height:1em; }
   .cart-xm{ background:var(--surface-2); border-radius:12px; padding:12px 12px 4px; margin:0 0 12px; }
   .cart-xm[hidden]{ display:none; }
@@ -883,12 +888,18 @@
   <div class="cart-foot">
     <div class="cart-sum hidden-sum" id="cart-sum">
       <div class="cart-sum-row"><span>Subtotal</span><span class="tabular" id="cart-subtotal">$0</span></div>
-      <div class="cart-sum-row disc"><span>Descuento mayorista (-<span id="cart-disc-pct">20</span>%)</span><span class="tabular" id="cart-discount">-$0</span></div>
+      <div class="cart-sum-row disc"><span id="cart-disc-label">Descuento mayorista (-20%)</span><span class="tabular" id="cart-discount">-$0</span></div>
     </div>
     <div class="cart-total">Total <span class="tabular" id="cart-total-amount">$0</span></div>
     <label class="cart-name-label" for="cart-name">Nombre para el pedido</label>
     <input type="text" id="cart-name" class="cart-name-input" placeholder="Francisca" autocomplete="name" maxlength="60">
     <div class="cart-name-err" id="cart-name-err"></div>
+    <label class="cart-name-label" for="cart-code">Código de descuento (opcional)</label>
+    <div class="cart-code-row">
+      <input type="text" id="cart-code" class="cart-name-input" placeholder="Si tenés uno, escribilo acá" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
+      <button type="button" class="cart-code-btn" id="cart-code-btn">Aplicar</button>
+    </div>
+    <div class="cart-code-msg" id="cart-code-msg"></div>
     <div class="cart-xm" id="cart-xm" hidden>
       <p class="cart-xm-title">Tu pedido incluye especiales de fiestas: elegí cuándo lo querés</p>
       <label class="cart-name-label" for="cart-xm-day">¿Para qué día?</label>
@@ -1122,8 +1133,17 @@
     if (!/^\s*mayorista(\W|$)/i.test(n)) return null;
     return n.replace(/^\s*mayorista[\s\-:,.]*/i, '').trim();
   }
+  var CODE = null; /* código de descuento ya validado por la base: {code, pct} */
+  function discountPct(name){
+    var w = wholesaleName(name) === null ? 0 : WHOLESALE_PCT;
+    return Math.max(w, CODE ? CODE.pct : 0); /* no se acumulan: rige el mayor */
+  }
+  function discountLabel(name){
+    var w = wholesaleName(name) === null ? 0 : WHOLESALE_PCT;
+    return CODE && CODE.pct > w ? 'Descuento código ' + CODE.code : 'Descuento mayorista';
+  }
   function discountFor(subtotal, name){
-    return wholesaleName(name) === null ? 0 : Math.round(subtotal * WHOLESALE_PCT / 100);
+    return Math.round(subtotal * discountPct(name) / 100);
   }
   function findLine(catId, itemName){
     for (var i=0; i<cart.length; i++){
@@ -1208,7 +1228,7 @@
     var sub = cartTotal(), disc = discountFor(sub, cartNameInput.value);
     document.getElementById('cart-sum').classList.toggle('hidden-sum', disc === 0);
     document.getElementById('cart-subtotal').textContent = '$' + sub.toLocaleString('es-AR');
-    document.getElementById('cart-disc-pct').textContent = WHOLESALE_PCT;
+    document.getElementById('cart-disc-label').textContent = discountLabel(cartNameInput.value) + ' (-' + discountPct(cartNameInput.value) + '%)';
     document.getElementById('cart-discount').textContent = '-$' + disc.toLocaleString('es-AR');
     cartTotalEl.textContent = '$' + (sub - disc).toLocaleString('es-AR');
   }
@@ -1220,6 +1240,33 @@
     try { localStorage.setItem(NAME_KEY, cartNameInput.value); } catch(e){}
     renderCartTotals();
   });
+
+  /* ---------- código de descuento: lo valida la base (check_discount_code) ---------- */
+  var CODE_KEY = 'franca_code_v1';
+  var codeInput = document.getElementById('cart-code'), codeMsg = document.getElementById('cart-code-msg');
+  function setCodeMsg(t, ok){ codeMsg.textContent = t || ''; codeMsg.classList.toggle('ok', !!ok); }
+  function applyCode(silent){
+    var raw = codeInput.value.trim();
+    try { localStorage.setItem(CODE_KEY, raw); } catch(e){}
+    if (!raw){ CODE = null; setCodeMsg(''); renderCartTotals(); return Promise.resolve(); }
+    return supaFetch("rpc/check_discount_code", {method:"POST", body: JSON.stringify({p_code: raw})}).then(function(pct){
+      pct = Number(pct) || 0;
+      if (pct > 0){ CODE = {code: raw.toUpperCase(), pct: pct}; setCodeMsg('Código aplicado: ' + pct + '% de descuento', true); }
+      else { CODE = null; setCodeMsg('Ese código no existe o ya no está vigente.', false); }
+      renderCartTotals();
+    }).catch(function(){
+      CODE = null; if (!silent) setCodeMsg('No pudimos validar el código. Probá de nuevo.', false); renderCartTotals();
+    });
+  }
+  codeInput.addEventListener('input', function(){
+    if (CODE && codeInput.value.trim().toUpperCase() !== CODE.code){ CODE = null; renderCartTotals(); }
+    setCodeMsg('');
+  });
+  codeInput.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); applyCode(); } });
+  codeInput.addEventListener('change', function(){ applyCode(); });
+  document.getElementById('cart-code-btn').addEventListener('click', function(){ applyCode(); });
+  try { codeInput.value = localStorage.getItem(CODE_KEY) || ''; } catch(e){}
+  if (codeInput.value.trim()) applyCode(true);
 
   /* ---------- fiestas: día y modo obligatorios ---------- */
   var XMAS_DAYS_FROM = '2026-12-23', XMAS_DAYS_TO = '2026-12-31'; /* días que se ofrecen para retirar/enviar */
@@ -1319,10 +1366,11 @@
     var ws = wholesaleName(customerName), pct = (res && res.discount_pct) || 0;
     function bold(t){ return '*' + String(t).replace(/\*/g, '').trim() + '*'; }
     var who = ws === null ? bold(customerName) : (ws ? bold(ws) + " (mayorista)" : bold("mayorista"));
+    var dlabel = discountLabel(customerName);
     var sub = (res && res.subtotal != null) ? res.subtotal : cartTotal();
     var tot = (res && res.total != null) ? res.total : sub;
     var tail = pct > 0
-      ? "\n\nSubtotal: $" + sub.toLocaleString('es-AR') + "\nDescuento mayorista (" + pct + "%): -$" + (sub - tot).toLocaleString('es-AR') + "\nTotal: $" + tot.toLocaleString('es-AR')
+      ? "\n\nSubtotal: $" + sub.toLocaleString('es-AR') + "\n" + dlabel + " (" + pct + "%): -$" + (sub - tot).toLocaleString('es-AR') + "\nTotal: $" + tot.toLocaleString('es-AR')
       : "\n\nTotal: $" + tot.toLocaleString('es-AR');
     if (cartHasXmas()){
       tail += "\n\nIncluye especiales de Navidad (por encargue).";
@@ -1355,6 +1403,12 @@
       cartNameInput.focus();
       return;
     }
+    var typed = codeInput.value.trim().toUpperCase();
+    if (typed && (!CODE || CODE.code !== typed)){
+      setCodeMsg('Tocá «Aplicar» para validar el código, o borralo para seguir sin descuento.', false);
+      codeInput.focus();
+      return;
+    }
     var needXm = cartHasXmas();
     if (needXm && (!xmDay.value || !xmMode.value)){
       xmDay.classList.toggle('err', !xmDay.value);
@@ -1369,7 +1423,7 @@
     var items = cart.map(function(c){ return {product_id: c.pid, qty: c.qty}; });
     var pixOrder = {content_type: 'product', content_ids: cart.map(function(c){ return String(c.pid); }), num_items: cart.reduce(function(n, c){ return n + c.qty; }, 0), currency: 'ARS'};
     pix('InitiateCheckout', Object.assign({value: cartTotal()}, pixOrder));
-    supaFetch("rpc/place_order", {method:"POST", body: JSON.stringify(needXm ? {p_items: items, p_note: customerName, p_deliver_on: xmDay.value, p_deliver_mode: xmMode.value} : {p_items: items, p_note: customerName})}).then(function(res){
+    supaFetch("rpc/place_order", {method:"POST", body: JSON.stringify(Object.assign(needXm ? {p_items: items, p_note: customerName, p_deliver_on: xmDay.value, p_deliver_mode: xmMode.value} : {p_items: items, p_note: customerName}, CODE ? {p_code: CODE.code} : {}))}).then(function(res){
       if (res.ok){
         pix('Purchase', Object.assign({value: res.total != null ? res.total : cartTotal()}, pixOrder));
         var url = waLink(buildMsg(customerName, res));
@@ -1379,6 +1433,9 @@
         return loadCatalog().then(function(){ renderMenu(); renderCart(); });
       }
       if (w) w.close();
+      if ((res.problems || []).some(function(x){ return x.reason === 'codigo_invalido'; })){
+        CODE = null; setCodeMsg('Ese código ya no está vigente. Sacalo para seguir sin descuento.', false); renderCartTotals(); codeInput.focus(); return;
+      }
       var pr0 = (res.problems || []).filter(function(x){ return x.reason === 'falta_fecha' || x.reason === 'fecha_pasada'; })[0];
       if (pr0){
         if (pr0.reason === 'fecha_pasada'){ buildXmasDays(); xmDay.value = ''; }
