@@ -1876,6 +1876,19 @@
       paint();
       track.appendChild(card);
     });
+    showWanted(track);
+  }
+  /* enlace directo a un plato (?plato=pollo), para los anuncios: va primero y la página baja hasta él */
+  var wantedScrolled = false;
+  function showWanted(track){
+    var want = normalizeSearch(new URLSearchParams(location.search).get('plato') || '');
+    if (!want) return;
+    var card = [].filter.call(track.children, function(c){ return c.dataset.search.indexOf(want) === 0; })[0];
+    if (!card) return;
+    track.insertBefore(card, track.firstChild);
+    if (wantedScrolled) return;
+    wantedScrolled = true;
+    setTimeout(function(){ window.scrollTo(0, card.getBoundingClientRect().top + window.pageYOffset - 76); }, 350);
   }
   var heroSwapped = false;
   function swapHero(){
