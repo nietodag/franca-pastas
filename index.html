@@ -1888,7 +1888,7 @@
     track.insertBefore(card, track.firstChild);
     if (wantedScrolled) return;
     wantedScrolled = true;
-    setTimeout(function(){ window.scrollTo(0, card.getBoundingClientRect().top + window.pageYOffset - 76); }, 350);
+    setTimeout(function(){ var c = track.firstElementChild; if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.pageYOffset - 76); }, 800);
   }
   var heroSwapped = false;
   function swapHero(){
