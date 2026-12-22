@@ -1888,7 +1888,14 @@
     track.insertBefore(card, track.firstChild);
     if (wantedScrolled) return;
     wantedScrolled = true;
-    setTimeout(function(){ var c = track.firstElementChild; if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.pageYOffset - 76); }, 800);
+    /* durante unos segundos se reacomoda (la portada y el menú cargan tarde); si la persona toca, se deja */
+    var tries = 0, seen = 0, touched = false;
+    ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(function(ev){ window.addEventListener(ev, function(){ touched = true; }, {once: true, passive: true}); });
+    var timer = setInterval(function(){
+      var c = document.querySelector('#xm-track > *'); /* buscarlo cada vez: el menú se redibuja al cargar */
+      if (touched || ++tries > 60 || seen > 8){ clearInterval(timer); return; }
+      if (c && c.offsetHeight){ seen++; window.scrollTo({top: c.getBoundingClientRect().top + window.pageYOffset - 76, behavior: 'instant'}); }
+    }, 250);
   }
   var heroSwapped = false;
   function swapHero(){
