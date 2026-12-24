@@ -701,6 +701,11 @@
   .cart-code-btn{ flex:none; align-self:flex-start; padding:11px 16px; border:1.5px solid var(--blue); border-radius:10px; background:transparent; color:var(--blue); font:inherit; font-weight:700; font-size:.9rem; cursor:pointer; }
   .cart-code-msg{ font-weight:700; font-size:.76rem; margin:-6px 0 8px; min-height:1em; color:#B5473F; } .cart-code-msg.ok{ color:#2F7D4F; }
   .cart-name-err{ color:#B5473F; font-weight:700; font-size:.76rem; margin:-6px 0 8px; min-height:1em; }
+  /* carrito: todo el panel se desplaza; el detalle nunca se aplasta y el botón queda a mano */
+  .cart-panel{ max-height:92vh; max-height:92dvh; overflow-y:auto; overscroll-behavior:contain; }
+  .cart-panel-head{ position:sticky; top:-22px; z-index:2; background:var(--surface); margin:-22px -22px 6px; padding:22px 22px 10px; }
+  .cart-items{ flex:none; overflow:visible; }
+  .cart-foot .cart-checkout{ position:sticky; bottom:0; z-index:2; box-shadow:0 0 0 10px var(--surface); }
   .cart-xm{ background:var(--surface-2); border-radius:12px; padding:12px 12px 4px; margin:0 0 12px; }
   .cart-xm[hidden]{ display:none; }
   .cart-xm-title{ font-size:.8rem; font-weight:800; color:var(--ink); margin:0 0 8px; }
@@ -800,8 +805,8 @@
 
 <section class="xm" id="xm" style="display:none" aria-label="Especiales de Navidad">
   <div class="xm-kicker">Especiales de Navidad y Año Nuevo</div>
-  <h2 id="xm-title">Navidad en Franca</h2>
-  <p class="xm-sub" id="xm-sub">Solo por encargue · para el 24/12 · pedidos hasta el 22/12</p>
+  <h2 id="xm-title">Las fiestas en Franca</h2>
+  <p class="xm-sub" id="xm-sub">Solo por encargue · para Navidad y Año Nuevo</p>
   <div class="xm-track" id="xm-track"></div>
   <p class="xm-hint" id="xm-hint">Deslizá para ver más · tocá un nombre para ver los ingredientes</p>
   <a class="xm-all" id="xm-all" href="/" style="display:none">Ver toda la carta de pastas →</a>
@@ -949,10 +954,14 @@
 
 
   /* especiales de Navidad: se muestran mientras exista la categoría "navidad" y hasta XMAS_END */
-  var XMAS_END = Date.parse('2026-12-23T00:00:00-03:00');
+  var XMAS_END = Date.parse('2027-01-01T00:00:00-03:00');
+  /* cierre y texto anteriores (pedidos hasta el 22/12): si la base todavía los tiene, se ignoran; cualquier valor nuevo puesto en el admin manda */
+  var XMAS_OLD_END = Date.parse('2026-12-23T00:00:00-03:00');
+  var XMAS_OLD_SUB = 'Solo por encargue · para el 24/12 · pedidos hasta el 22/12';
+  function xmasClosesAt(c){ var t = c.hide_after ? Date.parse(c.hide_after) : NaN; return (isNaN(t) || t === XMAS_OLD_END) ? XMAS_END : t; }
   var XMAS = null;
   var ONLY_XMAS = document.body.getAttribute('data-only') === 'navidad';
-  var XMAS_SUB_DEFAULT = 'Solo por encargue · para el 24/12 · pedidos hasta el 22/12';
+  var XMAS_SUB_DEFAULT = 'Solo por encargue · para Navidad y Año Nuevo';
   var XMAS_HERO = ["images/navidad-hero-1.jpg", "images/navidad-hero-2.jpg", "images/navidad-hero-3.jpg"];
   var XMAS_GROUPS = [
     {title:'Torre de panqueques', re:/^torre de panqueques\s*/i},
@@ -1082,7 +1091,7 @@
       EXTRAS = {title:"Salsas & Extras", note:"", salsas:[], otros:[]};
       var promoEnds = 0;
       cats.forEach(function(c){
-        if (c.id === 'navidad' && Date.now() >= (c.hide_after ? Date.parse(c.hide_after) : XMAS_END)) return;
+        if (c.id === 'navidad' && Date.now() >= xmasClosesAt(c)) return;
         var promo = (c.promo_pct > 0 && c.promo_until && new Date(c.promo_until).getTime() > Date.now()) ? {pct: c.promo_pct, until: c.promo_until} : null;
         if (promo) promoEnds = promoEnds ? Math.min(promoEnds, new Date(promo.until).getTime()) : new Date(promo.until).getTime();
         var items = prods.filter(function(p){ return p.category_id === c.id && !(p.stock != null && p.stock <= 0); }).map(function(p){
@@ -1099,7 +1108,7 @@
           EXTRAS.title = c.title; EXTRAS.note = c.note || ""; EXTRAS.promo = promo;
           items.forEach(function(i){ (i.shape === "cheese" ? EXTRAS.otros : EXTRAS.salsas).push(i); });
         } else if (c.id === 'navidad'){
-          if (items.length) XMAS = {id:c.id, title:c.title, note:"", sub:(c.note || "").trim(), shape:c.shape || "dome", items:items, promo:promo};
+          if (items.length) XMAS = {id:c.id, title:c.title, note:"", sub:((c.note || "").trim() === XMAS_OLD_SUB ? "" : (c.note || "").trim()), shape:c.shape || "dome", items:items, promo:promo};
         } else if (items.length){
           CATEGORIES.push({id:c.id, title:c.title, note:c.note || "", shape:c.shape || "dome", items:items, promo:promo});
         }
@@ -1269,7 +1278,7 @@
   if (codeInput.value.trim()) applyCode(true);
 
   /* ---------- fiestas: día y modo obligatorios ---------- */
-  var XMAS_DAYS_FROM = '2026-12-23', XMAS_DAYS_TO = '2026-12-31'; /* días que se ofrecen para retirar/enviar */
+  var XMAS_DAYS_FROM = '2026-12-24', XMAS_DAYS_TO = '2026-12-31'; /* días que se ofrecen para retirar/enviar */
   var XMAS_KEY = 'franca_xmas_v1';
   var xmDay = document.getElementById('cart-xm-day'), xmMode = document.getElementById('cart-xm-mode');
   var DOW = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -1373,7 +1382,7 @@
       ? "\n\nSubtotal: $" + sub.toLocaleString('es-AR') + "\n" + dlabel + " (" + pct + "%): -$" + (sub - tot).toLocaleString('es-AR') + "\nTotal: $" + tot.toLocaleString('es-AR')
       : "\n\nTotal: $" + tot.toLocaleString('es-AR');
     if (cartHasXmas()){
-      tail += "\n\nIncluye especiales de Navidad (por encargue).";
+      tail += "\n\nIncluye especiales de las fiestas (por encargue).";
       if (xmDay.value) tail += "\nPara el " + dayLabelES(xmDay.value) + " · " + (xmMode.value === 'envio' ? "envío" : "retiro en el local");
     }
     return "Hola soy " + who + " y quiero hacer este pedido:\n" + lines.join("\n") + tail;
