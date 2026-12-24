@@ -806,7 +806,7 @@
 <section class="xm" id="xm" style="display:none" aria-label="Especiales de Navidad">
   <div class="xm-kicker">Especiales de Navidad y Año Nuevo</div>
   <h2 id="xm-title">Las fiestas en Franca</h2>
-  <p class="xm-sub" id="xm-sub">Solo por encargue · para Navidad y Año Nuevo</p>
+  <p class="xm-sub" id="xm-sub">Solo por encargue · para Año Nuevo · pedidos hasta el 30/12</p>
   <div class="xm-track" id="xm-track"></div>
   <p class="xm-hint" id="xm-hint">Deslizá para ver más · tocá un nombre para ver los ingredientes</p>
   <a class="xm-all" id="xm-all" href="/" style="display:none">Ver toda la carta de pastas →</a>
@@ -954,14 +954,14 @@
 
 
   /* especiales de Navidad: se muestran mientras exista la categoría "navidad" y hasta XMAS_END */
-  var XMAS_END = Date.parse('2027-01-01T00:00:00-03:00');
+  var XMAS_END = Date.parse('2026-12-31T00:00:00-03:00'); /* Año Nuevo: se toman pedidos hasta el 30 inclusive */
   /* cierre y texto anteriores (pedidos hasta el 22/12): si la base todavía los tiene, se ignoran; cualquier valor nuevo puesto en el admin manda */
   var XMAS_OLD_END = Date.parse('2026-12-23T00:00:00-03:00');
   var XMAS_OLD_SUB = 'Solo por encargue · para el 24/12 · pedidos hasta el 22/12';
   function xmasClosesAt(c){ var t = c.hide_after ? Date.parse(c.hide_after) : NaN; return (isNaN(t) || t === XMAS_OLD_END) ? XMAS_END : t; }
   var XMAS = null;
   var ONLY_XMAS = document.body.getAttribute('data-only') === 'navidad';
-  var XMAS_SUB_DEFAULT = 'Solo por encargue · para Navidad y Año Nuevo';
+  var XMAS_SUB_DEFAULT = 'Solo por encargue · para Año Nuevo · pedidos hasta el 30/12';
   var XMAS_HERO = ["images/navidad-hero-1.jpg", "images/navidad-hero-2.jpg", "images/navidad-hero-3.jpg"];
   var XMAS_GROUPS = [
     {title:'Torre de panqueques', re:/^torre de panqueques\s*/i},
@@ -1963,7 +1963,19 @@
   } /* end renderMenu */
 
   root.innerHTML = '<p class="menu-loading">Cargando el menú…</p>';
-  loadCatalog().then(function(){ renderMenu(); renderCart(); }).catch(function(){
+  /* enlace directo a una categoría (?ver=empanadas), para los anuncios */
+  function showCategory(){
+    var id = (new URLSearchParams(location.search).get('ver') || '').toLowerCase();
+    if (!id || !document.getElementById(id)) return;
+    var tries = 0, seen = 0, touched = false;
+    ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(function(ev){ window.addEventListener(ev, function(){ touched = true; }, {once: true, passive: true}); });
+    var timer = setInterval(function(){
+      var el = document.getElementById(id);
+      if (touched || ++tries > 60 || seen > 8){ clearInterval(timer); return; }
+      if (el && el.offsetHeight){ seen++; window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - 116, behavior: 'instant'}); }
+    }, 250);
+  }
+  loadCatalog().then(function(){ renderMenu(); renderCart(); showCategory(); }).catch(function(){
     root.innerHTML = '<p class="menu-loading">No pudimos cargar el menú. Revisá tu conexión o pedinos por <a href="' + waLink("Hola Franca! Quiero hacer un pedido.") + '" style="color:var(--blue);font-weight:800;">WhatsApp</a>.</p>';
     document.querySelector('.feature').style.display = 'none';
   });
