@@ -906,7 +906,7 @@
     </div>
     <div class="cart-code-msg" id="cart-code-msg"></div>
     <div class="cart-xm" id="cart-xm" hidden>
-      <p class="cart-xm-title">Tu pedido incluye especiales de fiestas: elegí cuándo lo querés</p>
+      <p class="cart-xm-title" id="cart-xm-title">Tu pedido incluye especiales de fiestas: elegí cuándo lo querés</p>
       <label class="cart-name-label" for="cart-xm-day">¿Para qué día?</label>
       <select id="cart-xm-day" aria-required="true"></select>
       <label class="cart-name-label" for="cart-xm-mode">¿Retirás o te lo enviamos?</label>
@@ -1037,18 +1037,18 @@
     if (!p) return Infinity;
     var l = Infinity;
     if (p.max != null) l = Math.min(l, p.max);
-    if (p.stock != null) l = Math.min(l, p.stock);
+    if (p.stock != null && !p.lead) l = Math.min(l, p.stock);
     return l;
   }
   function limitMsg(catId, name){
     var p = PROD[catId + "::" + name];
-    if (p && p.stock != null && (p.max == null || p.stock <= p.max)) return p.stock === 1 ? "Queda solo 1 unidad de " + name : "Solo quedan " + p.stock + " de " + name;
+    if (p && !p.lead && p.stock != null && (p.max == null || p.stock <= p.max)) return p.stock === 1 ? "Queda solo 1 unidad de " + name : "Solo quedan " + p.stock + " de " + name;
     return "Máximo " + (p ? p.max : "") + " por pedido de " + name;
   }
   function limitNote(catId, name){
     var p = PROD[catId + "::" + name];
     if (!p) return null;
-    if (p.stock != null && (p.max == null || p.stock <= p.max)) return "No queda más stock";
+    if (!p.lead && p.stock != null && (p.max == null || p.stock <= p.max)) return "No queda más stock";
     if (p.max != null) return "Es el máximo por pedido";
     return null;
   }
@@ -1094,15 +1094,16 @@
         if (c.id === 'navidad' && Date.now() >= xmasClosesAt(c)) return;
         var promo = (c.promo_pct > 0 && c.promo_until && new Date(c.promo_until).getTime() > Date.now()) ? {pct: c.promo_pct, until: c.promo_until} : null;
         if (promo) promoEnds = promoEnds ? Math.min(promoEnds, new Date(promo.until).getTime()) : new Date(promo.until).getTime();
-        var items = prods.filter(function(p){ return p.category_id === c.id && !(p.stock != null && p.stock <= 0); }).map(function(p){
-          var out = p.stock != null && p.stock <= 0;
+        var lead = c.encargue_dias || 0; /* días de anticipación cuando se termina el stock (0 = no hay encargue) */
+        var items = prods.filter(function(p){ return p.category_id === c.id && (lead || !(p.stock != null && p.stock <= 0)); }).map(function(p){
+          var out = !lead && p.stock != null && p.stock <= 0;
           var pp = (p.promo_pct > 0 && p.promo_until && new Date(p.promo_until).getTime() > Date.now()) ? {pct: p.promo_pct, until: p.promo_until} : null;
           var ip = (pp && (!promo || pp.pct > promo.pct)) ? pp : promo;
           if (pp) promoEnds = promoEnds ? Math.min(promoEnds, new Date(pp.until).getTime()) : new Date(pp.until).getTime();
           var effPrice = ip ? Math.round(p.price * (100 - ip.pct) / 100) : p.price;
-          PROD[c.id + "::" + p.name] = {id:p.id, stock:p.stock, max:p.max_per_order, price:effPrice};
+          PROD[c.id + "::" + p.name] = {id:p.id, stock:p.stock, max:p.max_per_order, price:effPrice, lead:lead};
           return {pid:p.id, name:p.name, desc:p.description || "", price:effPrice, basePrice:p.price, promo:ip, color:p.color, badge:p.badge, shape:p.shape,
-                  photo:p.photo_url, photoPos:p.photo_pos, photoZoom:p.photo_zoom, featured:!!p.featured, day29:!!p.day29, fl1:p.feature_l1, fl2:p.feature_l2, fl3:p.feature_l3, outOfStock:out, stock:p.stock, max:p.max_per_order, lowAt:p.low_stock_at};
+                  photo:p.photo_url, photoPos:p.photo_pos, photoZoom:p.photo_zoom, featured:!!p.featured, day29:!!p.day29, fl1:p.feature_l1, fl2:p.feature_l2, fl3:p.feature_l3, outOfStock:out, stock:p.stock, max:p.max_per_order, lowAt:p.low_stock_at, lead:lead};
         });
         if (c.kind === "extra"){
           EXTRAS.title = c.title; EXTRAS.note = c.note || ""; EXTRAS.promo = promo;
@@ -1110,7 +1111,7 @@
         } else if (c.id === 'navidad'){
           if (items.length) XMAS = {id:c.id, title:c.title, note:"", sub:((c.note || "").trim() === XMAS_OLD_SUB ? "" : (c.note || "").trim()), shape:c.shape || "dome", items:items, promo:promo};
         } else if (items.length){
-          CATEGORIES.push({id:c.id, title:c.title, note:c.note || "", shape:c.shape || "dome", items:items, promo:promo});
+          CATEGORIES.push({id:c.id, title:c.title, note:c.note || "", shape:c.shape || "dome", items:items, promo:promo, lead:lead});
         }
       });
       /* drop cart lines that no longer exist, refresh prices, clamp to limits */
@@ -1280,6 +1281,7 @@
   /* ---------- fiestas: día y modo obligatorios ---------- */
   var XMAS_DAYS_FROM = '2026-12-24', XMAS_DAYS_TO = '2026-12-31'; /* días que se ofrecen para retirar/enviar */
   var XMAS_KEY = 'franca_xmas_v1';
+  var CLOSED_DAYS = ['12-25', '01-01']; /* feriados que no se ofrecen */
   var xmDay = document.getElementById('cart-xm-day'), xmMode = document.getElementById('cart-xm-mode');
   var DOW = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   function dayLabelES(iso){
@@ -1290,11 +1292,13 @@
   function buildXmasDays(){
     var t = todayAR(), saved = '';
     try { saved = (JSON.parse(localStorage.getItem(XMAS_KEY)) || {}).day || ''; } catch(e){}
-    var html = '<option value="">Elegí el día</option>', p = XMAS_DAYS_FROM.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    var lead = cartLead(), min = addDays(t, lead), from = min, to = addDays(min, 12);
+    if (cartHasXmas()){ from = XMAS_DAYS_FROM > min ? XMAS_DAYS_FROM : min; to = XMAS_DAYS_TO; }
+    var html = '<option value="">Elegí el día</option>', p = from.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
     while (true){
       var iso = d.toISOString().slice(0, 10);
-      if (iso > XMAS_DAYS_TO) break;
-      if (iso >= t) html += '<option value="' + iso + '">' + dayLabelES(iso).replace(/^./, function(c){ return c.toUpperCase(); }) + '</option>';
+      if (iso > to) break;
+      if (CLOSED_DAYS.indexOf(iso.slice(5)) === -1) html += '<option value="' + iso + '">' + dayLabelES(iso).replace(/^./, function(c){ return c.toUpperCase(); }) + '</option>';
       d.setUTCDate(d.getUTCDate() + 1);
     }
     xmDay.innerHTML = html;
@@ -1307,6 +1311,28 @@
   }); });
   buildXmasDays();
   function cartHasXmas(){ return cart.some(function(c){ return c.catId === 'navidad'; }); }
+
+  /* ---------- encargue: lo que supera el stock se hace con anticipación ---------- */
+  function addDays(iso, n){ var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function leadText(n){ return (n * 24) + ' hs antes'; }
+  function isEncargue(l){
+    var p = PROD[l.catId + '::' + l.itemName];
+    return !!(p && p.lead && p.stock != null && l.qty > p.stock);
+  }
+  function cartLead(){
+    return cart.reduce(function(m, l){ return isEncargue(l) ? Math.max(m, PROD[l.catId + '::' + l.itemName].lead) : m; }, 0);
+  }
+  function needsDay(){ return cartHasXmas() || cartLead() > 0; }
+  function syncDayBlock(){
+    var lead = cartLead(), box = document.getElementById('cart-xm');
+    box.hidden = !needsDay();
+    if (box.hidden) return;
+    document.getElementById('cart-xm-title').textContent = lead
+      ? 'Tu pedido tiene productos por encargue (' + leadText(lead) + '): elegí cuándo lo querés'
+      : 'Tu pedido incluye especiales de fiestas: elegí cuándo lo querés';
+    buildXmasDays();
+    document.getElementById('cart-xm-err').textContent = xmDay.options.length > 1 ? '' : 'No llegamos con el encargue antes de fin de año: pedilo aparte de los especiales.';
+  }
 
   function renderCart(){
     var count = cartCount();
@@ -1334,6 +1360,7 @@
               '<button type="button" data-act="plus"'+(atMax ? ' disabled' : '')+'>+</button>' +
             '</div>' +
             (note ? '<div class="qty-note">'+note+'</div>' : '') +
+            (isEncargue(c) ? '<div class="qty-note">Por encargue · ' + leadText(PROD[c.catId + '::' + c.itemName].lead) + '</div>' : '') +
           '</div>' +
           '<div class="cart-row-price tabular">$'+(c.qty*c.price).toLocaleString('es-AR')+'</div>' +
           '<button type="button" class="cart-row-del" data-act="remove" aria-label="Quitar">&times;</button>';
@@ -1345,7 +1372,7 @@
     }
 
     renderCartTotals();
-    document.getElementById('cart-xm').hidden = !cartHasXmas();
+    syncDayBlock();
 
     syncControls();
   }
@@ -1381,8 +1408,10 @@
     var tail = pct > 0
       ? "\n\nSubtotal: $" + sub.toLocaleString('es-AR') + "\n" + dlabel + " (" + pct + "%): -$" + (sub - tot).toLocaleString('es-AR') + "\nTotal: $" + tot.toLocaleString('es-AR')
       : "\n\nTotal: $" + tot.toLocaleString('es-AR');
-    if (cartHasXmas()){
-      tail += "\n\nIncluye especiales de las fiestas (por encargue).";
+    if (needsDay()){
+      if (cartHasXmas()) tail += "\n\nIncluye especiales de las fiestas (por encargue).";
+      var enc = cart.filter(isEncargue).map(function(c){ return c.itemName; });
+      if (enc.length) tail += (cartHasXmas() ? "\n" : "\n\n") + "Por encargue: " + enc.join(", ") + ".";
       if (xmDay.value) tail += "\nPara el " + dayLabelES(xmDay.value) + " · " + (xmMode.value === 'envio' ? "envío" : "retiro en el local");
     }
     return "Hola soy " + who + " y quiero hacer este pedido:\n" + lines.join("\n") + tail;
@@ -1418,7 +1447,7 @@
       codeInput.focus();
       return;
     }
-    var needXm = cartHasXmas();
+    var needXm = needsDay();
     if (needXm && (!xmDay.value || !xmMode.value)){
       xmDay.classList.toggle('err', !xmDay.value);
       xmMode.classList.toggle('err', !xmMode.value);
@@ -1445,11 +1474,11 @@
       if ((res.problems || []).some(function(x){ return x.reason === 'codigo_invalido'; })){
         CODE = null; setCodeMsg('Ese código ya no está vigente. Sacalo para seguir sin descuento.', false); renderCartTotals(); codeInput.focus(); return;
       }
-      var pr0 = (res.problems || []).filter(function(x){ return x.reason === 'falta_fecha' || x.reason === 'fecha_pasada'; })[0];
+      var pr0 = (res.problems || []).filter(function(x){ return x.reason === 'falta_fecha' || x.reason === 'fecha_pasada' || x.reason === 'falta_anticipacion'; })[0];
       if (pr0){
         if (pr0.reason === 'fecha_pasada'){ buildXmasDays(); xmDay.value = ''; }
         document.getElementById('cart-xm').hidden = false;
-        document.getElementById('cart-xm-err').textContent = pr0.reason === 'fecha_pasada' ? 'Ese día ya pasó. Elegí otro.' : 'Elegí el día y si retirás o te lo enviamos.';
+        document.getElementById('cart-xm-err').textContent = pr0.reason === 'fecha_pasada' ? 'Ese día ya pasó. Elegí otro.' : pr0.reason === 'falta_anticipacion' ? 'Los encargues llevan 48 hs: elegí un día más adelante.' : 'Elegí el día y si retirás o te lo enviamos.';
         return;
       }
       var msgs = fixCartFromProblems(res.problems || []);
@@ -1681,6 +1710,13 @@
     head.className = 'cat-head';
     head.innerHTML = '<span class="cat-title">'+cat.title+'</span>' + (cat.note ? '<span class="unit-pill">'+cat.note+'</span>' : '') + promoPill(cat.promo);
     section.appendChild(head);
+    if (cat.lead){
+      var enote = document.createElement('p');
+      enote.className = 'cat-sub';
+      enote.style.color = 'var(--ink-soft)';
+      enote.textContent = 'Cuando se termina el stock, son por encargue: pedilas ' + leadText(cat.lead) + '.';
+      section.appendChild(enote);
+    }
     if (cat.id === 'navidad'){
       var sub = document.createElement('p');
       sub.className = 'cat-sub';
@@ -1710,6 +1746,7 @@
         ? '<span class="badge low-stock">' + (item.stock === 1 ? '¡Última!' : '¡Últimas ' + item.stock + '!') + '</span>' : '';
       var promoHtml = (item.promo && item.basePrice !== item.price) ? '<span class="badge promo">-' + item.promo.pct + '%</span>' : '';
       var maxHtml = (!item.outOfStock && item.max != null) ? '<div class="max-note">Máx. ' + item.max + ' por pedido</div>' : '';
+      if (item.lead && item.stock != null && item.stock <= 0){ lowHtml = ''; maxHtml += '<div class="max-note">Por encargue · ' + leadText(item.lead) + '</div>'; }
       var controlHtml = item.outOfStock
         ? '<span class="buy is-disabled">Sin stock</span>'
         : '<div class="card-control"></div>';
@@ -1725,7 +1762,7 @@
           '</div>' +
         '</div>';
       card.querySelector('.card-photo').addEventListener('click', function(){
-        openItemModal(cat.id, cat.title, item.name, item.price, cat.note, item.desc, photoHtml, badgeHtml + promoHtml, !!item.outOfStock);
+        openItemModal(cat.id, cat.title, item.name, item.price, cat.note, item.desc + (item.lead ? ' Cuando se termina el stock, es por encargue (' + leadText(item.lead) + ').' : ''), photoHtml, badgeHtml + promoHtml, !!item.outOfStock);
       });
       if (!item.outOfStock){
         ITEM_REGISTRY.push({el: card.querySelector('.card-control'), catId: cat.id, catTitle: cat.title, itemName: item.name, price: item.price});

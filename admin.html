@@ -414,13 +414,14 @@
   }
   function prodRow(p){
     var low = p.stock != null && p.stock > 0 && p.stock <= (p.low_stock_at == null ? 3 : p.low_stock_at);
+    var byOrder = CATS.some(function(c){ return c.id === p.category_id && c.encargue_dias > 0; });
     var chips = (p.active ? "" : '<span class="chip grey">Oculto</span>') +
-      (p.stock === 0 ? '<span class="chip warn">Agotado · oculto solo</span>' : low ? '<span class="chip gold">Quedan ' + p.stock + '</span>' : "") +
+      (p.stock === 0 ? '<span class="chip warn">' + (byOrder ? 'Sin stock · se toma por encargue' : 'Agotado · oculto solo') + '</span>' : low ? '<span class="chip gold">Quedan ' + p.stock + '</span>' : "") +
       (p.max_per_order != null ? '<span class="chip">Máx. ' + p.max_per_order + '</span>' : "") +
       (p.featured ? '<span class="chip gold">Sugerencia de la semana</span>' : "") +
       (p.day29 ? '<span class="chip gold">Destacado el 29</span>' : "") +
       (promoOn(p.promo_pct, p.promo_until) ? '<span class="chip warn">Promo -' + p.promo_pct + '%</span>' : "");
-    return '<article class="pcard' + (p.active && p.stock !== 0 ? "" : " off") + '" data-id="' + p.id + '" data-photo="' + esc(p.photo_url || "") + '" data-pos="' + esc(p.photo_pos || "50% 50%") + '" data-zoom="' + (Number(p.photo_zoom) || 1) + '" data-name="' + esc((p.name + " " + (p.description || "")).toLowerCase()) + '">' +
+    return '<article class="pcard' + (p.active && (p.stock !== 0 || byOrder) ? "" : " off") + '" data-id="' + p.id + '" data-photo="' + esc(p.photo_url || "") + '" data-pos="' + esc(p.photo_pos || "50% 50%") + '" data-zoom="' + (Number(p.photo_zoom) || 1) + '" data-name="' + esc((p.name + " " + (p.description || "")).toLowerCase()) + '">' +
       '<div class="pleft"><div class="pphoto"><div class="pmedia">' + mediaHtml(p, p.photo_url, p.photo_pos, p.photo_zoom) + '</div></div>' +
       '<div class="pbtns"><button type="button" data-upload="' + p.id + '">' + (p.photo_url ? "Cambiar foto" : "Subir foto") + '</button>' +
       (p.photo_url ? '<button type="button" data-frame="' + p.id + '">Encuadrar</button>' : "") + '</div></div>' +
