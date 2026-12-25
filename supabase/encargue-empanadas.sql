@@ -11,6 +11,16 @@ alter table order_items add column if not exists encargue boolean not null defau
 
 update categories set encargue_dias = 2 where id = 'empanadas';
 
+-- Fiestas: deja en la base la fecha y el texto de Año Nuevo (la página ya los muestra así).
+update categories set hide_after = '2026-12-31T00:00:00-03:00',
+       note = 'Solo por encargue · para Año Nuevo · pedidos hasta el 30/12'
+ where id = 'navidad';
+
+-- Borra versiones viejas de las funciones, si hubiera quedado alguna.
+drop function if exists place_order(jsonb, text);
+drop function if exists place_order(jsonb, text, date, text);
+drop function if exists admin_edit_order(bigint, jsonb);
+
 create or replace function place_order(
   p_items jsonb,
   p_note text default null,
